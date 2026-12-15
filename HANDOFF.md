@@ -592,3 +592,14 @@
 - 已從正式 repo 的 `2345427` 同步頁面、開場腳本與 service worker 到測試 repo。測試頁沿用選用的 `firebase-config.js`，以免連到正式 Firebase。
 - 已檢查頁面內嵌 JavaScript 語法。手機、iPad、桌面及 PWA 實機驗收待確認。
 - 後續可用 Google AI Studio 試做「今日」頁的視覺層級，再將選定的樣式局部移植。
+
+
+## 2026-12-15 · StudyOS-test 青綠配色預覽
+只在測試版 07dc6aa 更新 index.html 的主題、導覽玻璃與卡片材質，並調整 manifest.json 的預設背景及主題色。保留分類及判分語意色。
+Chrome 159 隔離資料模擬 393 × 852、820 × 1180、1440 × 900 深淺色，今日、選定日期、整卷選答與題號表共 24 個畫面無水平溢出。手機前後 8 組元件位置及尺寸相同。
+待 iOS Safari、主畫面版及實機確認，未接正式 Firebase。待使用者驗收再決定是否移植。
+
+## StudyOS-test · 淺色玻璃與青檸
+
+淺色背景 #E9EDF2，選取與今日備考主操作 #CBE942，28px 主卡、14px 同組間距。Geist 和 Pixelify Sans 透過 Fontsource Variable 5.3.1 本機載入，授權見 fonts。保留原深色與任務、答題、同步邏輯。
+Chrome 159 隔離資料與模擬 Firebase，393×852、820×1180、1180×820、1440×900 深淺色檢查今日、行事曆、我的課程、帳號選單、搜尋、試卷、整卷作答與題號表。未見水平溢出。手機今日、行事曆、整卷、題號表深色截圖與前版一致。對照在專案同層 StudyOS-test-lime-07dc6aa/compare.html。下一步待 iOS Safari、主畫面版安全區和字體實機驗收。已驗收淺色方案，本次僅發布到 StudyOS-test 的 main，保留測試版 Firebase 設定，正式版待確認。

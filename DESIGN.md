@@ -3,25 +3,28 @@ version: alpha
 name: StudyOS
 description: "繁體中文備考、排課與試卷檢討工具"
 colors:
-  primary: "#3B2418"
-  background: "#F2E8DA"
-  surface: "#FFFCF7"
-  text: "#3B2418"
-  dark-background: "#26282C"
-  dark-surface: "#2B2D31"
-  dark-primary: "#FFC93C"
-  dark-text: "#D9DADC"
+  primary: "#151B20"
+  background: "#E9EDF2"
+  surface: "#FBFCFD"
+  text: "#151B20"
+  selection: "#CBE942"
+  dark-background: "#181E23"
+  dark-surface: "#222A31"
+  dark-primary: "#E5EDF1"
+  dark-text: "#F1F5F7"
 typography:
   body:
-    fontFamily: "system-ui, PingFang TC, Microsoft JhengHei, LINE Seed TW, sans-serif"
+    fontFamily: "Geist, system-ui, PingFang TC, Microsoft JhengHei, LINE Seed TW, sans-serif"
     fontSize: "1rem"
     lineHeight: 1.58
 rounded:
   sm: "14px"
   md: "18px"
   lg: "24px"
+  light-card: "28px"
 spacing:
   compact: "8px"
+  light-card-gap: "14px"
   control-gap: "12px"
   section-gap: "16px"
 components:
@@ -34,7 +37,12 @@ components:
 
 StudyOS 用於繁體中文排課、知識點複習、整卷作答與逐題檢討。以試卷原題號、日期與作答狀態組織資訊。手機先露出下一個可執行動作，寬版用額外空間並排內容與清單。
 
-`index.html` 的 CSS 變數與主題覆寫是執行時色票來源。本檔記錄既有方向，主要按鈕沿用 `--primary-fill` 和 `--primary-text`，選取使用 `--nav-sel`，焦點使用 `--ui-focus`。淺色以奶油白和深棕分層，選取使用淺焦糖底與棕色細框。深色以炭灰和銀灰分層，日期與作答選取使用淡琥珀底及黃邊框，亮黃用於主要操作與不確定標記。鍵盤焦點用虛線辨認。長文沿用正文尺度與自然換行。
+## StudyOS-test 淺色介面
+
+- 指定色為冰霧銀灰 #E9EDF2（--bg-light）與青檸 #CBE942（--selection-fill）。青檸配墨黑文字，只用在選取位置與今日備考的重點操作。日期、作答和 △ 另用輪廓、選鈕或標記文字辨識。正誤、完成、警告與科目分類各自保留語意色。
+- StudyOS 實作用色取自既有中性色票。卡片以 #FBFCFD 為底，正文 #151B20，次要文字 #56616C，細邊 #DCE3E7。卡片、搜尋框、浮動導覽以冷白透光和細高光分層。主要卡片圓角 28px，同組卡片基本間距 14px。按鈕、輸入與分段控制沿用膠囊，保留安全區、拖曳與彈簧落位。
+- 拉丁正文首選 Geist，繁中沿用原系統字體。Pixelify Sans 僅用於今日備考到期題數的數字。日期、時間、題號與作答維持正文字體，04／20 是展示內容。
+- 深色沿用現有炭灰與青綠主題及字型。實際變數見 index.html，鍵盤焦點由 --ui-focus 控制。
 
 - 沿用 `.btn`、`.study-field`、`.study-actions` 和共用 `dialog`。主要動作用實底按鈕，次要操作沿用中性底。驗證與保存由原表單處理。
 - 手機頁尾保留浮動導覽的安全區。長彈窗以一處為主要捲動區，重要操作保留可見，鍵盤焦點應可捲到操作列上方。
