@@ -690,7 +690,7 @@ body{
 }
 .cal-cell.tap-target-ready{border-color:var(--accent);background:rgba(var(--accent-rgb),.05);}
 .cal-cell.today .date-num{
-  background:var(--today-fill);color:var(--on-accent);border-radius:50%;
+  background:var(--calendar-today-fill,var(--today-fill));color:var(--calendar-today-text,var(--on-accent));border-radius:50%;
   width:22px;height:22px;
   display:flex;align-items:center;justify-content:center;
   box-shadow:0 2px 6px rgba(var(--accent-rgb),.4);
@@ -723,7 +723,7 @@ body{
 .cal-grid.slide-prev{animation:slideInFromLeft .28s var(--ease) both;}
 
 /* ── Today cell: glow ring ── */
-.cal-cell.today{
+:root:not([data-theme=light]) .cal-cell.today{
   border-color:rgba(var(--accent-rgb),.5) !important;
   box-shadow:0 0 0 2px rgba(var(--accent-rgb),.15), var(--shadow-sm) !important;
 }
@@ -765,7 +765,7 @@ body{
 /* ── Today pill in day panel label ── */
 .day-label-today-badge{
   display:inline-flex;align-items:center;
-  background:var(--today-fill);color:var(--on-accent);
+  background:var(--calendar-today-fill,var(--today-fill));color:var(--calendar-today-text,var(--on-accent));
   font-size:10px;font-weight:700;letter-spacing:.3px;
   padding:1px 7px;border-radius:980px;margin-left:7px;
   vertical-align:middle;
@@ -805,7 +805,7 @@ body{
   background:var(--card-2);transition:background .12s;cursor:pointer;
 }
 .week-slot-unsched:hover,.week-slot-unsched.drag-over{background:rgba(var(--accent-rgb),.1);}
-.week-slot-unsched.selected-slot{background:var(--selection-fill);}
+.week-slot-unsched.selected-slot{background:var(--calendar-selected-fill,var(--selection-fill));}
 .week-slot-unsched.tap-target-ready{background:rgba(var(--accent-rgb),.05);}
 .week-hour-grid{display:grid;}
 .wt-label{
@@ -823,7 +823,7 @@ body{
 .week-slot.drag-over{background:rgba(var(--accent-rgb),.12);box-shadow:inset 0 0 0 2px rgba(var(--accent-rgb),.22);}
 .cal-cell.drag-over,.week-slot.drag-over,.week-slot-unsched.drag-over{cursor:copy;}
 .week-slot.today-slot{background:rgba(var(--accent-rgb),.025);}
-.week-slot.selected-slot{background:var(--selection-fill);}
+.week-slot.selected-slot{background:var(--calendar-selected-fill,var(--selection-fill));}
 .week-slot.tap-target-ready{background:rgba(var(--accent-rgb),.05);}
 .week-ev{
   display:flex;align-items:center;gap:3px;
@@ -1776,7 +1776,7 @@ button:focus-visible,a.btn:focus-visible,.vt-btn:focus-visible{outline:2px solid
   .cal-lbl{padding-bottom:4px;}
   .cal-cell{min-width:0;min-height:58px;padding:4px 3px;box-shadow:none;border-radius:8px;}
   .cal-cell.empty-day:hover::after{display:none;}
-  .cal-cell.selected{border-color:var(--selection-edge);box-shadow:inset 0 0 0 1px var(--selection-edge);}
+  .cal-cell.selected{border-color:var(--calendar-selected-edge,var(--selection-edge));box-shadow:inset 0 0 0 1px var(--calendar-selected-edge,var(--selection-edge));}
   .cal-cell .cal-tag{padding:1px 3px;gap:3px;min-width:0;line-height:1.35;}
   .cal-tag-name,.week-ev{min-width:0;text-overflow:ellipsis;}
   .cal-cell .cal-tag.is-done{opacity:.8!important;}
@@ -2194,7 +2194,7 @@ button:active:not(:disabled){filter:brightness(.91);}
 .cal-cell:nth-child(7n){border-inline-end:0;}
 .cal-cell:hover:not(.empty){background:var(--card-2);box-shadow:none;}
 .cal-cell:active:not(.empty){transform:none!important;}
-.cal-cell.selected,.cal-cell.selected:hover{background:var(--selection-fill);box-shadow:inset 0 0 0 1px var(--selection-edge);border-radius:var(--r-sm);}
+.cal-cell.selected,.cal-cell.selected:hover{background:var(--calendar-selected-fill,var(--selection-fill));box-shadow:inset 0 0 0 1px var(--calendar-selected-edge,var(--selection-edge));border-radius:var(--r-sm);}
 .cal-cell.drag-over,.cal-cell.tap-target-ready:active{background:var(--nav-sel);box-shadow:inset 0 0 0 2px var(--accent);transform:none!important;}
 .cal-cell:focus-visible{outline-offset:-2px;border-radius:var(--r-sm);}
 .cal-cell.empty-day::after{display:none;}
@@ -2202,7 +2202,7 @@ button:active:not(:disabled){filter:brightness(.91);}
   display:grid;place-items:center;width:24px;height:24px;margin:0 0 3px;
   font-size:.8125rem;line-height:1;font-variant-numeric:tabular-nums;
 }
-.cal-cell.today .date-num{border-radius:50%;background:var(--today-fill);color:var(--on-accent);}
+.cal-cell.today .date-num{border-radius:50%;background:var(--calendar-today-fill,var(--today-fill));color:var(--calendar-today-text,var(--on-accent));}
 .cal-tag,.week-ev{border-radius:4px;font-size:.6875rem;}
 .cal-tag .cal-tag-name,.week-ev{color:var(--text-2);}
 .cal-cell .cal-tag.is-done,.week-ev.is-done{opacity:1!important;color:var(--text-3);text-decoration:line-through;}
@@ -2218,12 +2218,12 @@ button:active:not(:disabled){filter:brightness(.91);}
   width:100%;min-width:0;min-height:var(--ui-control);padding:2px 0;border:0;
   background:none;color:var(--text-2);font:inherit;cursor:pointer;border-radius:var(--r-sm);
 }
-.week-day-button[aria-pressed="true"]{background:var(--selection-fill);box-shadow:inset 0 0 0 1px var(--selection-edge);}
+.week-day-button[aria-pressed="true"]{background:var(--calendar-selected-fill,var(--selection-fill));box-shadow:inset 0 0 0 1px var(--calendar-selected-edge,var(--selection-edge));}
 .week-day-button:focus-visible{outline-offset:-2px;}
 .wch-date{font-size:1rem;font-variant-numeric:tabular-nums;}
 .wch-day.today-col .wch-date{
   display:grid;place-items:center;width:24px;height:24px;margin:auto;border-radius:50%;
-  background:var(--today-fill);color:var(--on-accent);
+  background:var(--calendar-today-fill,var(--today-fill));color:var(--calendar-today-text,var(--on-accent));
 }
 .week-slot,.week-slot-unsched{min-width:0;min-height:44px;}
 .week-ev{display:block;text-overflow:ellipsis;}
@@ -5240,6 +5240,12 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
   --card-light: inset 0 1px 0 rgba(255,255,255,.86), 0 3px 12px rgba(21,27,32,.045);
   --field: rgba(255,255,255,.86);
   --seg-dock-bg: rgba(232,237,240,.82);
+}
+:root[data-theme=light] #panel-cal {
+  --calendar-selected-fill: var(--sunken-h);
+  --calendar-selected-edge: var(--field-border);
+  --calendar-today-fill: var(--selection-fill);
+  --calendar-today-text: var(--text);
 }
 :root[data-theme=light] #study-brief-primary:has([data-study-due]) .study-brief-meta[role=status] {
   font-family: "Pixelify Sans", var(--sans);
