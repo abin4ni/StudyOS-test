@@ -5285,6 +5285,28 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
 }
+/* Today: give the main card a lightly raised surface. */
+:root[data-theme=light] #panel-r[data-day-context=today] {
+  --today-feature-surface: rgba(251,252,253,.80);
+  --today-feature-shadow: inset 0 1px 0 rgba(255,255,255,.82),
+    0 1px 2px rgba(21,27,32,.045), 0 5px 16px rgba(21,27,32,.065);
+}
+:root[data-theme=light] #panel-r[data-day-context=today] :is(.day-course-list,
+    #study-brief-primary:has(.btn-primary)) {
+  background-color: var(--today-feature-surface);
+  box-shadow: var(--today-feature-shadow);
+}
+:root[data-theme=light] #panel-r[data-day-context=today]:has(.day-course-list)
+    #study-brief-primary:has(.btn-primary) {
+  background-color: var(--card-glass);
+  box-shadow: var(--card-light);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root[data-theme=light] #panel-r[data-day-context=today] {
+    --today-feature-surface: var(--surface);
+    --today-feature-shadow: var(--card-light);
+  }
+}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root[data-theme=light] {
     --glass-bg: var(--surface);
