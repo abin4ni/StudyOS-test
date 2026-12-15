@@ -7,23 +7,40 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="StudyOS">
-<meta name="theme-color" content="#f2e8da">
+<meta name="color-scheme" content="light dark">
+<style>
+/* Paint the theme canvas while the rest of the page is still loading. */
+:root {
+  --bg-light: #f2e8da;
+  --bg-dark: #26282c;
+  --bg: var(--bg-light);
+  color-scheme: light;
+  background-color: var(--bg);
+}
+:root[data-theme=dark] { --bg: var(--bg-dark); color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { --bg: var(--bg-dark); color-scheme: dark; }
+}
+</style>
 <script>
 const studyTheme=(()=>{
   const key='studyos-theme';
   const system=matchMedia('(prefers-color-scheme: dark)');
-  const chromeColor=document.querySelector('meta[name="theme-color"]');
+  const chromeColor=document.createElement('meta');
+  chromeColor.name='theme-color';
   let preference;
   try{preference=localStorage.getItem(key);}catch{}
   function update(){
     const theme=preference==='dark'||preference==='light'?preference:system.matches?'dark':'light';
-    document.documentElement.dataset.theme=theme;
-    chromeColor.content=theme==='dark'?'#26282c':'#f2e8da';
+    const root=document.documentElement;
+    root.dataset.theme=theme;
+    chromeColor.content=getComputedStyle(root).getPropertyValue('--bg').trim();
     for(const button of document.querySelectorAll('[data-theme-choice]')){
       button.setAttribute('aria-pressed',String(button.dataset.themeChoice===theme));
     }
   }
   update();
+  document.head.append(chromeColor);
   system.addEventListener('change',update);
   return {
     update,
@@ -40,7 +57,7 @@ const studyTheme=(()=>{
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./icon-192.png">
 <title>StudyOS</title>
-<link rel="preload" href="./studyos-intro.js?v=3" as="script">
+<link rel="preload" href="./studyos-intro.js?v=6" as="script">
 <style>
 /* ═══════════════════════════════════════════════════════════════
    Apple-grade UI — 課程進度追蹤
@@ -53,8 +70,6 @@ const studyTheme=(()=>{
      Legacy names are kept (old rules and JS inline styles still read them).
      The selected theme changes only these color tokens. */
 
-  color-scheme: light;
-  --bg: #f2e8da;
   --surface: #fffcf7;
   --card: var(--surface);
   --card-2: #f7eee2;
@@ -324,15 +339,6 @@ body{
   border-color:var(--success);background:rgba(var(--success-rgb),.1);
 }
 
-/* Day panel statistics */
-
-.day-today-stat{
-  flex:1;background:var(--card);border:1px solid var(--border-lt);
-  border-radius:var(--r-sm);padding:7px 10px;text-align:center;
-  box-shadow:var(--shadow-sm);
-}
-.dts-val{font-size:18px;font-weight:700;font-family:var(--serif);line-height:1;}
-.dts-lbl{font-size:10px;color:var(--text-3);margin-top:2px;}
 
 .app-header{
   height:var(--nav-h);
@@ -404,7 +410,7 @@ body{
   font-size:10px;font-weight:600;letter-spacing:.8px;
   text-transform:uppercase;color:var(--text-3);margin-bottom:10px;
 }
-.panel-l,.cal-panel,.panel-r,.memo-area,.course-card,.todo-card,.day-card,.memo-card,.day-today-stat{border-radius:24px;}
+.panel-l,.cal-panel,.panel-r,.memo-area,.course-card,.todo-card,.day-card,.memo-card{border-radius:24px;}
 
 /* ── Bottom nav (mobile only) ── */
 .bottom-nav{display:none;}
@@ -426,7 +432,7 @@ body{
   will-change:transform;
 }
 .btn:hover{opacity:.88;transform:translateY(-1px);}
-.btn:active{transform:scale(.96) translateY(0) !important;transition-duration:80ms !important;}
+.btn:active:not(:disabled){transform:scale(.96) translateY(0) !important;transition-duration:80ms !important;}
 .btn-primary{background:var(--primary-fill);color:var(--primary-text);box-shadow:var(--shadow-sm);}
 .btn-primary:hover{opacity:.9;}
 .btn-sand{background:var(--sand);color:var(--text-2);}
@@ -836,7 +842,6 @@ body{
   box-shadow:var(--shadow-sm);
   transition:box-shadow .28s var(--ease-ios), transform .28s var(--ease-ios);
 }
-.day-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);}
 .day-card:active{transform:scale(.98);}
 .day-card.is-done{background:var(--done-bg);border-color:rgba(var(--success-rgb),.2);}
 .day-card-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
@@ -900,7 +905,6 @@ body{
   font-weight:600;
   letter-spacing:-.1px;
   color:var(--text-2);
-  padding-left:2px;
 }
 .day-course-list{
   display:flex;
@@ -910,12 +914,6 @@ body{
 .day-course-list .day-card{
   margin-bottom:0;
 }
-.day-panel-stats{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:8px;
-}
-.day-panel-stats .day-today-stat{margin-bottom:0;}
 
 /* Empty states */
 .empty-state{text-align:center;padding:32px 12px;color:var(--text-3);}
@@ -1068,13 +1066,13 @@ body{
 .memo-delete{min-width:44px;color:var(--danger-c);font-size:12px;padding-inline:4px;}
 .memo-empty{font-size:13px;color:var(--text-2);margin:8px 0;}
 #memo-add,#memo-item-form{margin-top:12px;}
-#memo-item-input{display:block;min-height:68px;margin-bottom:8px;}
+#memo-item-input{display:block;margin-bottom:8px;}
 .memo-form-actions{display:flex;flex-wrap:wrap;gap:8px;}
 #today-task-lists [hidden]{display:none;}
-.today-task-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-block-end:var(--sp-3);}
-#today-task-tabs{display:grid;grid-template-columns:repeat(2,minmax(max-content,1fr));flex:none;max-inline-size:100%;overflow-x:auto;scrollbar-width:none;border-radius:var(--r-pill);}
+.today-task-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2);margin-block-end:var(--sp-2);}
+#today-task-tabs{display:grid;grid-template-columns:repeat(2,minmax(max-content,1fr));flex:none;max-inline-size:100%;scrollbar-width:none;border-radius:var(--r-pill);}
 #today-task-tabs .vt-btn{min-height:44px;padding:0 12px;border:0;box-shadow:none;text-decoration:none;white-space:nowrap;}
-#today-task-tabs .vt-btn:focus-visible{outline:2px dashed var(--ui-focus);outline-offset:-3px;}
+#today-task-tabs .vt-btn:focus-visible{outline:2px dashed var(--ui-focus);outline-offset:-2px;}
 #today-task-add{display:grid;place-items:center;flex:none;min-width:44px;min-height:44px;padding:0;font-size:1.3rem;}
 .today-task-completed{margin-block-start:var(--sp-3);}
 #today-task-lists .today-task-completed h4{margin:0 0 var(--sp-1);color:var(--text-2);}
@@ -1082,16 +1080,17 @@ body{
 .today-task-annotation{display:flex;flex-wrap:wrap;gap:0 6px;color:var(--text-2);font-size:var(--ui-caption);}
 #today-task-lists .memo-row.is-done .memo-item-text{text-decoration:none;}
 .today-task-item.is-done .today-task-name{text-decoration:line-through;text-decoration-color:var(--text-3);}
+.today-task-tick{display:block;font-weight:inherit;}
 .today-task-section{min-width:0;padding:var(--sp-3);background:var(--card);border:1px solid var(--border-lt);border-radius:var(--r-sm);}
-.today-task-section :is(h3,.memo-checklist){margin-block:0 var(--sp-2);}
+.today-task-section .memo-checklist{margin-block:0;}
 .today-task-form{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:start;}
-.today-task-form input,.today-task-form .btn{min-height:44px;}
+.today-task-form .btn{min-height:44px;}
 .today-task-form{margin-block-end:var(--sp-2);}
 .today-task-form[data-quick-add]{grid-template-columns:minmax(0,1fr);}
 .today-task-form[data-quick-add] button{display:none;}
-.today-task-form input{scroll-margin-block:12px;}
+.today-task-form textarea{scroll-margin-block:12px;}
 .today-task-form [hidden]{display:none;}
-.today-task-form input{min-width:0;width:100%;}
+.today-task-hint{margin:0;color:var(--text-2);font-size:var(--ui-caption);}
 .today-task-status{margin:var(--sp-2) 0 0;color:var(--danger-c);font-size:var(--ui-caption);}
 .today-task-status:empty{display:none;}
 .today-task-item.memo-row{grid-template-columns:44px minmax(0,1fr) auto;}
@@ -1111,7 +1110,6 @@ body{
   align-items:center;justify-content:center;
   transition:transform .2s var(--ease-spring),box-shadow .2s;
 }
-.fab-manage:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(var(--accent-rgb),.55);}
 .fab-manage:active{transform:scale(.94);}
 .tablet-overlay{
   display:none;position:fixed;inset:0;z-index:39;
@@ -1426,12 +1424,12 @@ body{line-height:var(--lh);letter-spacing:var(--tracking);}
 :root *{letter-spacing:var(--tracking);}
 .section-label,.memo-area-title,.cal-lbl,.wch-day,.day-label-today-badge{letter-spacing:var(--tracking-label);}
 .app-header h1,.modal h2,#confirm-dialog h3{letter-spacing:0;}
-.hstat-val,.dts-val,.memo-card-name,.day-label-today-badge{font-weight:600;}
-.hstat-val,.dts-val,.date-num,.wch-date,.cal-tag-time{font-variant-numeric:tabular-nums;}
-.section-label,.memo-area-title,.cal-lbl,.quick-input-hint,.dts-lbl,.exam-badge,.lesson-chip{font-size:11px;}
+.hstat-val,.memo-card-name,.day-label-today-badge{font-weight:600;}
+.hstat-val,.date-num,.wch-date,.cal-tag-time{font-variant-numeric:tabular-nums;}
+.section-label,.memo-area-title,.cal-lbl,.quick-input-hint,.exam-badge,.lesson-chip{font-size:11px;}
 
 /* ── Glass → solid surfaces ── */
-.course-card,.todo-card,.cal-cell,.day-card,.memo-area,.memo-card,.day-memo-wrap,.day-today-stat{
+.course-card,.todo-card,.cal-cell,.day-card,.memo-area,.memo-card,.day-memo-wrap{
   -webkit-backdrop-filter:none;backdrop-filter:none;
 }
 .course-card,.todo-card,.day-card,.cal-cell{background:var(--card);}
@@ -1439,7 +1437,7 @@ body{line-height:var(--lh);letter-spacing:var(--tracking);}
 .app-header,.bottom-nav{background:var(--header-bg);}
 
 /* ── Radius unification ── */
-.course-card,.todo-card,.day-card,.memo-card,.day-memo-wrap,.day-today-stat{border-radius:var(--r);}
+.course-card,.todo-card,.day-card,.memo-card,.day-memo-wrap{border-radius:var(--r);}
 .cal-cell{border-radius:var(--r-sm);}
 .panel-l,.cal-panel,.panel-r{border-radius:var(--r-lg);}
 
@@ -1463,7 +1461,7 @@ body{line-height:var(--lh);letter-spacing:var(--tracking);}
 .btn,.act-btn,.install-banner-btns button,.vt-btn,.course-expand-btn,.cal-nav button{border-radius:var(--r-btn);}
 .view-toggle{border-radius:calc(var(--r-btn) + 3px);}
 .btn:hover{opacity:1;transform:none;}
-.btn:active{transform:scale(.98) !important;}
+.btn:active:not(:disabled){transform:scale(.98) !important;}
 .btn-primary{box-shadow:none;}
 .btn-primary:hover{background:var(--primary-hover);opacity:1;}
 .btn-sand{background:var(--sunken);color:var(--text-2);}
@@ -1472,8 +1470,8 @@ body{line-height:var(--lh);letter-spacing:var(--tracking);}
 .act-btn:hover{background:var(--sunken-h);}
 .vt-btn.active{box-shadow:var(--shadow-sm);}
 .fab-manage{box-shadow:var(--shadow-md);}
-.fab-manage:hover{box-shadow:var(--shadow-md);transform:scale(1.04);}
-button:focus-visible,.vt-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+:where(button,a.btn,[role=button],summary):focus:not(:focus-visible){outline:none;}
+button:focus-visible,a.btn:focus-visible,.vt-btn:focus-visible{outline:2px solid var(--ui-focus);outline-offset:-2px;}
 
 /* ── Tags / badges / chips ── */
 .exam-badge,.lesson-chip,.day-label-today-badge{border-radius:var(--r-tag);}
@@ -1551,7 +1549,7 @@ button:focus-visible,.vt-btn:focus-visible{outline:2px solid var(--accent);outli
 .course-card .exam-pen-btn:hover{background:rgba(var(--accent-rgb),.12);}
 .course-card .del-btn:hover{background:var(--danger-bg);color:var(--danger-c);}
 .course-card .exam-pen-btn:focus-visible,
-.course-card .del-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+.course-card .del-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
 @media(pointer:coarse){
   .course-card .exam-pen-btn,
   .course-card .del-btn{min-width:40px;min-height:40px;margin-top:-8px;margin-bottom:-8px;}
@@ -1585,7 +1583,7 @@ button:focus-visible,.vt-btn:focus-visible{outline:2px solid var(--accent);outli
   .cal-title{font-size:19px;font-weight:700;}
   .panel-r #day-label{font-size:21px;font-weight:700;color:var(--text);margin:4px 0 12px;}
   .day-panel-main>.day-panel-title{font-size:16px;color:var(--text);}
-  .day-panel-notes,.day-panel-meta{border-top:1px solid var(--border-lt);padding-top:14px;}
+  .day-panel-notes{border-top:1px solid var(--border-lt);padding-top:14px;}
 }
 
 /* 今日備考 */
@@ -1606,7 +1604,7 @@ button:focus-visible,.vt-btn:focus-visible{outline:2px solid var(--accent);outli
 .study-brief-go{flex:none;min-height:44px;white-space:nowrap;}
 .study-due-list{margin-top:6px;min-width:0;}
 .study-due-list>summary{min-height:44px;align-content:center;cursor:pointer;color:var(--text);}
-.study-due-list>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.study-due-list>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
 .study-due-controls{display:flex;justify-content:flex-end;margin:4px 0 8px;}
 .study-due-controls button,.study-due-group button{min-height:44px;max-width:100%;}
 .study-due-group{padding:10px 0;border-top:1px solid var(--border-lt);}
@@ -1617,7 +1615,7 @@ button:focus-visible,.vt-btn:focus-visible{outline:2px solid var(--accent);outli
 .study-due-group .study-brief-meta{display:block;}
 .study-exams{margin-top:12px;border-top:1px solid var(--border-lt);padding-top:10px;}
 .study-exam-row>summary{min-height:44px;align-content:center;cursor:pointer;overflow-wrap:anywhere;}
-.study-exam-row>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.study-exam-row>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
 .study-exam-row ul{padding:0;margin:8px 0;list-style:none;}
 .study-exam-row li{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:8px 0;border-top:1px solid var(--border-lt);overflow-wrap:anywhere;}
 .study-exam-row li .study-brief-meta{display:flex;flex-wrap:wrap;gap:4px 12px;}
@@ -1694,7 +1692,7 @@ button:focus-visible,.vt-btn:focus-visible{outline:2px solid var(--accent);outli
   display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
 }
 #repeat-schedule-form .wday-label{min-width:34px;min-height:44px;}
-#repeat-schedule-form .wday-cb:focus-visible+.wday-label{outline:2px solid var(--accent);outline-offset:2px;}
+#repeat-schedule-form .wday-cb:focus-visible+.wday-label{outline:2px solid var(--accent);outline-offset:-2px;}
 #repeat-schedule-form .btn:disabled{cursor:default;opacity:.6;}
 #repeat-schedule-result{margin-top:10px;padding:10px;background:var(--accent-tint);border-radius:var(--r-sm);}
 #repeat-schedule-result p{margin:0;color:var(--text);overflow-wrap:anywhere;}
@@ -1743,7 +1741,7 @@ button:focus-visible,.vt-btn:focus-visible{outline:2px solid var(--accent);outli
   .panel-l .btn,.panel-r .btn,.cal-panel .btn,#reschedule-dialog .btn,#memo-modal .btn,#repeat-preview .btn{
     min-height:44px;border-radius:10px;font-size:14px;line-height:1.35;white-space:normal;
   }
-  .panel-l .btn:active,.panel-r .btn:active,.cal-panel button:active{filter:brightness(.92);}
+  .panel-l .btn:active:not(:disabled),.panel-r .btn:active:not(:disabled),.cal-panel button:active:not(:disabled){filter:brightness(.92);}
   .course-card,.todo-card,.day-card,.day-memo-wrap,#day-schedule-form{
     border-radius:var(--touch-radius);box-shadow:none;
   }
@@ -1786,16 +1784,14 @@ button:focus-visible,.vt-btn:focus-visible{outline:2px solid var(--accent);outli
   .memo-area{margin:10px 8px 0;min-width:0;padding:10px;}
   .memo-card{min-height:88px;box-shadow:none;border-radius:12px;}
   .memo-scroll{grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));}
+  #memo-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));}
   .memo-area-title{font-size:13px;letter-spacing:0;color:var(--text-2);}
   .panel-r #day-label{margin:0 0 10px;}
   .day-schedule-entry{margin-bottom:14px;}
   #day-schedule-open{min-height:44px;}
   .day-panel-shell{gap:18px;}
   .day-panel-title{font-size:15px;color:var(--text);letter-spacing:0;}
-  .day-panel-meta{order:-1;}
-  .day-panel-meta .day-panel-title{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;}
-  .day-panel-meta,.day-panel-notes{border:0;padding-top:0;}
-  .day-panel-stats .day-today-stat{border-radius:10px;box-shadow:none;}
+  .day-panel-notes{border:0;padding-top:0;}
   .day-card{padding:10px;}
   .day-card-head{align-items:center;display:grid;grid-template-columns:44px 9px minmax(0,1fr);gap:4px 6px;margin-bottom:0;}
   .day-card-head .day-name{font-size:15px;line-height:1.45;min-width:0;overflow-wrap:anywhere;}
@@ -1963,10 +1959,6 @@ button:focus-visible,.vt-btn:focus-visible{outline:2px solid var(--accent);outli
   .panel-r #day-label{font-size:26px;line-height:1.2;margin:0 0 12px;letter-spacing:-.02em;}
   .day-schedule-entry{margin-bottom:12px;}
   #day-schedule-open{width:100%;min-height:48px;font-size:15px;}
-  .day-panel-stats{gap:8px;}
-  .day-panel-stats .day-today-stat{padding:6px 4px;background:var(--sunken);}
-  .day-panel-stats .dts-val{font-size:18px;}
-  .day-panel-stats .dts-lbl{font-size:11px;}
   .day-panel-main>.day-panel-title{font-size:15px;margin-bottom:2px;}
 }
 
@@ -2004,18 +1996,23 @@ button:focus-visible,.vt-btn:focus-visible{outline:2px solid var(--accent);outli
 #panel-r .day-schedule-entry{margin:0 0 16px;}
 #panel-r #day-schedule-open{width:100%;min-height:44px;border-radius:var(--r-pill);font-size:15px;}
 #panel-r .day-panel-shell{gap:20px;padding-bottom:8px;}
-#panel-r .day-panel-section{gap:8px;}
+#panel-r .day-panel-section{gap:var(--sp-2);}
+#panel-r :is(.day-panel-main,#today-tasks-slot,.study-brief,.day-panel-notes){gap:var(--sp-1);}
+#panel-r .day-panel-main .lesson-progress{margin-block-end:var(--sp-1);}
+#panel-r :is(#today-weekly-review,#study-brief-more){margin-block-start:0;}
 #panel-r .day-panel-title{margin:0;font-size:17px;line-height:1.35;font-weight:700;color:var(--text);letter-spacing:-.01em;}
-#panel-r .day-panel-meta{order:-1;position:relative;padding:0;border:0;}
-#panel-r .day-panel-meta .day-panel-title{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;}
-#panel-r .day-panel-stats{gap:0;border:1px solid var(--border-lt);background:var(--card-2);border-radius:var(--r);}
-#panel-r .day-today-stat{border:0;border-radius:0;background:none;box-shadow:none;padding:8px 4px;}
-#panel-r .day-today-stat+.day-today-stat{border-inline-start:1px solid var(--border-lt);}
-#panel-r .dts-val{font-size:17px;line-height:1.15;font-variant-numeric:tabular-nums;}
-#panel-r .dts-lbl{font-size:12px;}
-#panel-r .day-completed-count{color:var(--done-c);}
-#panel-r .day-progress-count{color:var(--accent-h);}
-#panel-r .day-course-list{gap:0;background:var(--surface);border:1px solid var(--border-lt);border-radius:var(--r-lg);padding-inline:10px;min-width:0;}
+#panel-r .day-panel-main{
+  --lesson-check:44px;
+  --lesson-mark:var(--sp-2);
+  --lesson-gap:var(--sp-1);
+  --lesson-leading:calc(var(--card-inset) + var(--lesson-check) + var(--lesson-mark) + 2 * var(--lesson-gap));
+}
+#panel-r .day-panel-main:has(.day-lesson-list) > :is(.day-panel-title,.lesson-progress){
+  margin-inline-start:var(--lesson-leading);
+}
+#panel-r .day-panel-main .lesson-progress{margin-inline-end:var(--card-inset);}
+#panel-r .day-completed-list{padding-inline:var(--card-inset);}
+#panel-r .day-course-list{gap:0;background:var(--surface);border:1px solid var(--border-lt);border-radius:var(--r-lg);padding-inline:var(--sp-3);min-width:0;}
 #panel-r .day-card{
   padding:8px 0;margin:0;border:0;border-radius:0;box-shadow:none;background:none;transform:none;
 }
@@ -2100,7 +2097,7 @@ button:not(:disabled){touch-action:manipulation;}
 button:active:not(:disabled){filter:brightness(.91);}
 .btn:active:not(:disabled){transform:none!important;}
 :where(button,[role="button"],input,select,textarea):focus-visible{
-  outline:2px solid var(--accent);outline-offset:2px;
+  outline:2px solid var(--accent);outline-offset:-2px;
 }
 .section-label,.memo-area-title{
   color:var(--text);font-size:1rem;font-weight:600;letter-spacing:normal;
@@ -2112,11 +2109,11 @@ button:active:not(:disabled){filter:brightness(.91);}
 #panel-l .section{margin-bottom:var(--sp-6);}
 #panel-l .section-label{font-size:1rem;font-weight:600;color:var(--text);}
 #panel-l .course-list-section>.section-label{display:none;}
-.course-list-section .muted,.day-empty{color:var(--text-3);font-size:var(--ui-label);}
+.day-empty{color:var(--text-3);font-size:var(--ui-label);}
 #course-list{
   background:var(--surface);border:1px solid var(--border-lt);border-radius:var(--r);
 }
-.course-list-section .muted{padding:var(--sp-4);}
+
 #course-list .course-card{
   display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px;
   padding:12px;margin:0;background:none;border:0;border-radius:0;box-shadow:none;transform:none;
@@ -2129,7 +2126,9 @@ button:active:not(:disabled){filter:brightness(.91);}
 .course-card .course-head .dot{width:8px;height:8px;margin:0;}
 .course-card .course-name{font-size:1rem;font-weight:600;line-height:1.4;overflow-wrap:anywhere;}
 .course-card .lesson-chip,.course-card .exam-badge{grid-column:1/-1;}
-.course-card .lesson-chip{padding-left:15px;font-size:var(--ui-caption);margin:0;}
+.course-card .lesson-chip{font-size:var(--ui-caption);margin:0;}
+#course-list .course-card :is(.lesson-chip,.course-progress-row){padding-inline-start:calc(2 * var(--sp-2));}
+#course-list .course-card .course-head{column-gap:var(--sp-2);}
 .course-card .exam-badge{justify-self:start;margin:0;}
 .course-card .course-progress-row{grid-column:1;grid-row:auto;display:block;min-width:0;margin:0;}
 .course-card .course-meta{font-size:var(--ui-caption);margin:0;}
@@ -2164,7 +2163,7 @@ button:active:not(:disabled){filter:brightness(.91);}
   border:0;border-radius:var(--r-sm);font-size:var(--ui-label);background:var(--sunken);
 }
 .wday-cb:checked+.wday-label{background:var(--nav-sel);color:var(--accent-h);box-shadow:inset 0 0 0 1px var(--accent);}
-.wday-cb:focus-visible+.wday-label{outline:2px solid var(--accent);outline-offset:1px;}
+.wday-cb:focus-visible+.wday-label{outline:2px solid var(--accent);outline-offset:-2px;}
 .todo-card{border:0;border-bottom:1px solid var(--border-lt);border-radius:0;background:none;box-shadow:none;}
 .todo-card:hover{transform:none;box-shadow:none;}
 .todo-info{min-width:0;overflow-wrap:anywhere;}
@@ -2446,7 +2445,7 @@ button:active:not(:disabled){filter:brightness(.91);}
   border:solid var(--text-3);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s ease;
 }
 #repeat-preview-dates details.rp-load[open]>summary::after{transform:rotate(-135deg);margin-top:3px;}
-#repeat-preview-dates details.rp-load>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs);}
+#repeat-preview-dates details.rp-load>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r-xs);}
 #repeat-preview-dates .rp-courses{list-style:none;margin:0 0 4px;padding:6px 12px;background:var(--surface);border-radius:var(--r-sm);}
 #repeat-preview-dates .rp-courses li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border:0;font-size:13px;}
 #repeat-preview-dates .rp-courses li+li{border-top:1px solid var(--border-lt);}
@@ -2461,7 +2460,7 @@ button:active:not(:disabled){filter:brightness(.91);}
 .eo-sum{flex:1;min-width:0;font-size:13px;color:var(--text-3);text-align:right;overflow-wrap:anywhere;}
 .eo-chev{flex-shrink:0;width:8px;height:8px;margin:-3px 4px 0 0;border:solid var(--text-3);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s ease;}
 .exam-overview.is-open .eo-chev{transform:rotate(-135deg);margin-top:3px;}
-.eo-head:focus-visible,.eo-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs);}
+.eo-head:focus-visible,.eo-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r-xs);}
 .eo-body[hidden]{display:none;}
 .eo-empty{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--text-3);}
 .eo-list{list-style:none;margin:0 0 6px;padding:0;}
@@ -2491,7 +2490,7 @@ button.eo-row:active{opacity:.6;}
 }
 .cal-exam.is-static{cursor:inherit;}
 button.cal-exam:active{opacity:.6;}
-button.cal-exam:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+button.cal-exam:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
 .cal-exam .ce-ic{flex-shrink:0;}
 .cal-exam .ce-label{flex-shrink:0;white-space:nowrap;}
 .cal-exam .ce-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;}
@@ -2525,7 +2524,7 @@ button.cal-exam:focus-visible{outline:2px solid var(--accent);outline-offset:1px
 #exam-day-list li+li{border-top:1px solid var(--border-lt);}
 .ed-row{display:flex;flex-direction:column;gap:2px;width:100%;min-height:44px;padding:10px 0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;}
 .ed-row.is-static{cursor:default;}
-.ed-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs);}
+.ed-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r-xs);}
 .ed-name{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:600;overflow-wrap:anywhere;}
 .ed-meta{font-size:13px;color:var(--text-3);font-variant-numeric:tabular-nums;}
 
@@ -2538,7 +2537,7 @@ button.cal-exam:focus-visible{outline:2px solid var(--accent);outline-offset:1px
 }
 .rp-skip:hover,.rp-restore:hover{background:var(--accent-tint);}
 .rp-skip:active,.rp-restore:active{opacity:.6;}
-.rp-skip:focus-visible,.rp-restore:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+.rp-skip:focus-visible,.rp-restore:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
 .rp-skipped{margin-top:12px;padding-top:8px;border-top:1px solid var(--border);}
 .rp-skipped[hidden]{display:none;}
 .rp-skipped-title{margin:0;font-size:14px;font-weight:600;color:var(--text);}
@@ -2678,7 +2677,6 @@ button.cal-exam:focus-visible{outline:2px solid var(--accent);outline-offset:1px
   .wide-course-row .course-remaining{grid-column:1;}
   .wide-course-row strong{overflow-wrap:anywhere;}
   .wide-course-row span{color:var(--text-2);font-size:var(--ui-caption);}
-  .wide-course-empty{padding:16px;color:var(--text-3);}
   .wide-dialog[open]{display:block;}
   .wide-dialog{
     position:fixed;inset:0;margin:auto;width:min(620px,calc(100% - 32px));
@@ -2926,7 +2924,7 @@ html:is([data-ipad],[data-phone-touch]) #panel-cal .cal-nav button:not(.jump-tod
   }
 }
 
-#calendar-swipe-hint{padding:4px 12px;color:var(--text-3);font-size:var(--ui-caption);}
+#calendar-swipe-hint{padding:var(--sp-1) var(--ui-inset);color:var(--text-3);font-size:var(--ui-caption);}
 #calendar-swipe-hint[hidden]{display:none;}
 #cal-body.is-swiping{position:relative;overflow-x:clip;}
 #cal-body.is-swiping .week-col-head{position:static;}
@@ -2951,15 +2949,15 @@ html:is([data-ipad],[data-phone-touch]) #panel-cal .cal-nav button:not(.jump-tod
 #lesson-time-form>label{display:block;margin:12px 0;}
 #lesson-time-input{width:100%;}
 #phone-course-dialog[data-calendar-schedule]{min-inline-size:0;}
-#calendar-schedule-panel,#day-schedule-form,.day-schedule-date-field{min-inline-size:0;max-inline-size:100%;}
+#calendar-schedule-panel,#day-schedule-form,#repeat-schedule-form .form-group,.date-field{min-inline-size:0;max-inline-size:100%;}
 #calendar-schedule-panel #day-schedule-form:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);margin-top:0;}
-.day-schedule-date-field{position:relative;}
-#day-schedule-date{inline-size:100%;min-inline-size:0;max-inline-size:100%;}
-#day-schedule-date::-webkit-date-and-time-value{min-inline-size:0;overflow:hidden;text-overflow:ellipsis;}
-.day-schedule-date-icon{display:none;}
+.date-field{position:relative;}
+input[type=date]{display:block;inline-size:100%;min-inline-size:0;max-inline-size:100%;}
+input[type=date]::-webkit-date-and-time-value{min-inline-size:0;overflow:hidden;text-overflow:ellipsis;}
+.date-field-icon{display:none;}
 @supports (-webkit-touch-callout:none){
-  #day-schedule-date{-webkit-appearance:none;appearance:none;padding-inline-end:2.5rem;}
-  .day-schedule-date-icon{
+  .date-field>input[type=date]{-webkit-appearance:none;appearance:none;padding-inline-end:2.5rem;}
+  .date-field-icon{
     display:block;position:absolute;inset-inline-end:.75rem;inset-block-start:0;
     width:1rem;height:var(--field-height);stroke:currentColor;fill:none;stroke-width:1.6;pointer-events:none;
   }
@@ -2980,8 +2978,9 @@ body:has(#lesson-time-dialog[open]) #repeat-preview-content .popup-close{visibil
 #repeat-preview-options[hidden]{display:none;}
 #repeat-preview-options .schedule-conflict-choice{min-height:44px;}
 #day-repeat-details>summary{min-height:44px;align-content:center;cursor:pointer;}
-#day-repeat-slot :is(.fold-head,[for=rep-start],#rep-start,#rep-course){display:none;}
-#phone-course-dialog .schedule-secondary{margin-top:10px;}
+#day-repeat-slot :is(.fold-head,.form-group:has(#rep-start),#rep-course){display:none;}
+#phone-course-dialog .schedule-secondary{margin-top:10px;flex-wrap:wrap;}
+#schedule-empty-message{margin:0;color:var(--text-2);}
 body:has(#phone-course-dialog[data-calendar-schedule][open]) #day-panel-close,
 body:has(#lesson-time-dialog[open]) #phone-course-dialog[data-calendar-schedule] [data-local-close]{visibility:hidden;}
 #wide-calendar-add{width:44px;padding:0;font-size:1.2rem;}
@@ -2995,7 +2994,6 @@ body:has(#lesson-time-dialog[open]) #phone-course-dialog[data-calendar-schedule]
 #panel-r .day-completed{border-top:1px solid var(--border-lt);}
 #panel-r .day-completed > summary{cursor:pointer;align-content:center;min-height:44px;font-size:14px;font-weight:600;color:var(--text-2);}
 #panel-r .day-completed-list .day-lesson{border-top:1px solid var(--border-lt);}
-#panel-r .day-list-status{padding:12px 4px;margin:0;font-size:14px;color:var(--text-2);}
 
 #day-edit-panel [hidden]{display:none!important;}
 #day-edit-panel .day-edit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;}
@@ -3012,7 +3010,7 @@ body:has(#lesson-time-dialog[open]) #phone-course-dialog[data-calendar-schedule]
 #day-course-memos{display:grid;gap:8px;}
 #day-course-memos .memo-card{min-height:64px;box-shadow:none;}
 :is(#wide-memo-grid,#day-course-memos) .memo-card-name{font-size:14px;white-space:normal;overflow-wrap:anywhere;}
-:is(#wide-memo-grid,#day-course-memos) .memo-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+:is(#wide-memo-grid,#day-course-memos) .memo-card:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
 body:has(#memo-modal[open]) #wide-day #day-panel-close{visibility:hidden;}
 
 :is(#confirm-btns,#exam-popover .pop-row,.dialog-actions):not([hidden]){
@@ -3032,7 +3030,15 @@ body:has(#lesson-time-dialog[open]) :is(#wide-day #day-panel-close,#day-edit-clo
 /* 課程備忘錄入口卡片：色點與名稱首行對齊、統一內距與間距、預覽使用次要字色（只改樣式） */
 .memo-card{--mc-name:13px;--mc-pv:12px;padding:12px;gap:6px;align-items:stretch;overflow:hidden;}
 :is(#wide-memo-grid,#day-course-memos) .memo-card{--mc-name:14px;--mc-pv:13px;}
-.memo-card-head{display:flex;align-items:flex-start;gap:8px;min-width:0;}
+.memo-card-head{display:flex;align-items:flex-start;gap:var(--sp-2);min-width:0;}
+[data-memo-course] > :is(.memo-preview,.memo-empty,.memo-card-summary){
+  padding-inline-start:var(--memo-leading);
+}
+#wide-memo-title:has(~ #wide-memo-grid [data-memo-course]),
+#memo-area:has([data-memo-course]) .memo-area-title,
+#panel-r .day-panel-notes:has([data-memo-course]) > .day-panel-title{
+  padding-inline-start:calc(var(--card-inset) + var(--memo-leading));
+}
 .memo-card-head .dot{flex:none;margin:calc((1.4 * var(--mc-name) - 9px) / 2) 0 0;}
 .memo-card-name{min-width:0;font-size:var(--mc-name);line-height:1.4;}
 :is(#wide-memo-grid,#day-course-memos) .memo-card-name{font-size:var(--mc-name);}
@@ -3044,7 +3050,7 @@ body:has(#lesson-time-dialog[open]) :is(#wide-day #day-panel-close,#day-edit-clo
 .memo-card .memo-preview-row>span:first-child{text-align:center;}
 .memo-card .memo-preview-row>span:last-child{min-width:0;overflow-wrap:anywhere;word-break:break-word;}
 .memo-card .memo-empty{margin:0;font-size:var(--mc-pv);line-height:1.45;color:var(--text-2);}
-.memo-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.memo-card:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
 /* 手機巡查修正：編輯時間彈窗、彈窗層級、課程卡色點對齊（只改樣式） */
 .local-dialog{padding:clamp(20px,3vw,24px);}
 #day-edit-panel .day-edit-head{margin-bottom:16px;}
@@ -3118,7 +3124,8 @@ dialog[data-repeat-preview] > :not(#repeat-preview-content){display:none!importa
 :is(#wide-calendar-add,#phone-schedule-open,#phone-course-open) svg{
   display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;pointer-events:none;
 }
-#panel-cal #phone-schedule-open[hidden]{display:none;}
+#panel-cal #phone-schedule-open[hidden],#phone-course-open[hidden],#wide-add-open[hidden]{display:none;}
+.course-list-empty{padding:var(--sp-4);}
 :is(dialog,.modal,#confirm-dialog,#account-panel,#exam-popover,#wide-drag,#calendar-more) .popup-close svg{display:block;}
 #memo-modal,#reschedule-dialog,#repeat-preview,#makeup-dialog,#exam-progress-dialog,#backup-import-dialog,#confirm-dialog,.modal{padding:clamp(20px,3vw,24px);}
 @media(max-width:767px){
@@ -3140,15 +3147,13 @@ dialog[data-repeat-preview] > :not(#repeat-preview-content){display:none!importa
 }
 #calendar-more>summary svg{display:block;width:18px;height:18px;fill:currentColor;pointer-events:none;}
 #calendar-more[open]>summary{background:var(--accent-tint);}
-#calendar-more>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+#calendar-more>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
 #calendar-more>summary::-webkit-details-marker{display:none;}
 #calendar-more .calendar-more-panel{
   position:absolute;inset:100% var(--sp-4) auto auto;width:min(280px,calc(100% - 20px));padding:8px;
   background:var(--surface);border:1px solid var(--border-lt);border-radius:var(--r);box-shadow:var(--shadow-pop);
 }
 #panel-cal .calendar-more-panel .cal-course-filter{margin:0 0 6px;min-width:0;}
-.calendar-more-wide-actions{display:grid;gap:4px;}
-.calendar-more-wide-actions button{min-height:44px;text-align:start;}
 @media(min-width:768px){
   .phone-cal-summary .phone-week{display:none;}
   .phone-cal-summary .calendar-add-tools{margin-inline-start:auto;}
@@ -3159,6 +3164,8 @@ dialog[data-repeat-preview] > :not(#repeat-preview-content){display:none!importa
   #panel-cal .cal-head #phone-schedule-open{grid-area:2/3;justify-self:end;}
 }
 
+.phone-cal-summary :is(.wide-week,.phone-week)[hidden],#week-progress[hidden]{display:none;}
+@media(max-width:767px){.calendar-summary-options{margin-inline-start:auto;}}
 .calendar-summary-options{display:flex;align-items:center;gap:4px;min-width:0;max-width:min(55%,264px);}
 #calendar-more{flex:none;}
 #clear-calendar-filter{
@@ -3170,8 +3177,6 @@ dialog[data-repeat-preview] > :not(#repeat-preview-content){display:none!importa
 #clear-calendar-filter svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;}
 
 :root[data-theme=dark] {
-  color-scheme: dark;
-  --bg: #26282c;
   --surface: #2b2d31;
   --card-2: #33363b;
   --elevated: #393c42;
@@ -3283,7 +3288,7 @@ dialog[data-repeat-preview] > :not(#repeat-preview-content){display:none!importa
 .study-editor{display:grid;gap:10px;}
 .study-supplements>summary{min-height:44px;align-content:center;border-top:1px solid var(--border-lt);color:var(--text-2);cursor:pointer;}
 .study-supplements>summary:hover{color:var(--text);}
-.study-supplements>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.study-supplements>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
 .study-list{list-style:none;padding:0;margin:0;}
 .study-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border-lt);}
 .study-list li:last-child{border:0;}
@@ -3311,6 +3316,7 @@ dialog[data-repeat-preview] > :not(#repeat-preview-content){display:none!importa
   [data-wide-page=today] .wide-tabs{--wide-tab-shift:200%;}
   [data-wide-page=study] .wide-tabs{--wide-tab-shift:300%;}
   body:is([data-wide-page=study],[data-wide-page=today]) .app-shell{overflow-y:auto!important;}
+  body[data-wide-page=study] .app-shell{scrollbar-gutter:stable;}
   body:is([data-wide-page=study],[data-wide-page=today]) .layout{height:auto!important;overflow:visible!important;}
   #wide-today:not([hidden]){
     display:block;
@@ -3340,7 +3346,7 @@ dialog[data-repeat-preview] > :not(#repeat-preview-content){display:none!importa
 }
 @media(max-width:767px){
   .bottom-nav::before{width:calc((100% - 10px)/4);}
-  #study-room{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;}
+  #study-room{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;}
 }
 
 :is(#account-panel,#calendar-more-panel,dialog:not(.wide-legacy,#studyos-intro),.modal,#confirm-dialog,#exam-popover){
@@ -3348,7 +3354,7 @@ dialog[data-repeat-preview] > :not(#repeat-preview-content){display:none!importa
   --card:var(--surface);
 }
 :is(#account-panel,#calendar-more-panel,dialog:not(.wide-legacy,#studyos-intro),.modal,#confirm-dialog){border-color:var(--border);}
-[data-theme=dark] [role=listbox]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+[data-theme=dark] [role=listbox]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
 
 [data-theme=dark] .week-slot-unsched.drag-over{background:var(--nav-sel);}
 :root:not([data-theme=dark]) .cal-tag-time{opacity:1;color:var(--text-3);}
@@ -3369,7 +3375,6 @@ dialog[data-repeat-preview] > :not(#repeat-preview-content){display:none!importa
 .study-mode-options::before{content:"";position:absolute;pointer-events:none;z-index:0;border-radius:var(--r-sm);background:var(--surface);}
 .study-mode-options label{position:relative;z-index:1;padding-inline:10px;border-radius:var(--r-sm);}
 .study-mode-options label:has(:checked){color:var(--accent-h);}
-.study-mode-options label:focus-within{outline:2px solid var(--accent);outline-offset:-2px;}
 .study-home-modes{margin-bottom:12px;}
 .study-home-modes button{position:relative;z-index:1;min-height:44px;border:0;border-radius:var(--r-sm);padding-inline:14px;background:transparent;color:var(--text-2);font:inherit;cursor:pointer;}
 .study-home-modes button[aria-pressed=true]{color:var(--accent-h);font-weight:650;}
@@ -3391,7 +3396,7 @@ dialog[data-repeat-preview] > :not(#repeat-preview-content){display:none!importa
 .study-subject-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin:12px 0;}
 .study-subject-grid .memo-card{min-height:94px;justify-content:center;}
 .study-subject-grid .memo-card-name{font-size:var(--ui-label);white-space:normal;overflow-wrap:anywhere;}
-.study-subject-grid .memo-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.study-subject-grid .memo-card:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
 .study-subject-grid .study-new-subject{border-style:dashed;color:var(--accent-h);}
 .study-subject-groups{display:grid;gap:12px;}
 .study-chapter-edit{margin-top:12px;}
@@ -3405,6 +3410,9 @@ dialog[data-repeat-preview] > :not(#repeat-preview-content){display:none!importa
   --ui-label: .875rem;
   --ui-caption: .8125rem;
   --ui-inset: clamp(1rem, 2.4vw, 1.75rem);
+  /* Card text starts inside the border, after any leading subject marker. */
+  --card-inset: calc(var(--sp-3) + 1px);
+  --memo-leading: calc(9px + var(--sp-2));
   --ui-gap: clamp(.75rem, 1.8vw, 1.25rem);
   --ui-motion: cubic-bezier(.2,.75,.25,1);
   --ui-pause: 240ms;
@@ -3423,11 +3431,11 @@ body { font-size: var(--ui-body); line-height: var(--ui-body-leading); }
 :where(button,input,textarea,select) { font-family: inherit; }
 :where(button,summary,[role=button]):focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 :where(.btn,#account-toggle,#calendar-more>summary) { touch-action: manipulation; }
 :where(.btn,#account-toggle,#calendar-more>summary):active { filter: brightness(.94); }
-:where(.course-stat,.wide-course-row,.dts-val,.study-stats,.cal-title,.date-num,.wch-date,.cal-tag-time) {
+:where(.course-stat,.wide-course-row,.study-stats,.cal-title,.date-num,.wch-date,.cal-tag-time) {
   font-variant-numeric: tabular-nums;
 }
 :is(#panel-cal .cal-title,.wide-course-head h2,#panel-r #day-label,#study-room h2) {
@@ -3454,8 +3462,11 @@ body { font-size: var(--ui-body); line-height: var(--ui-body-leading); }
 
 /* Course, day and knowledge views share the same surface and spacing. */
 .wide-course-list { overflow: hidden; }
-.wide-course-row { padding: var(--sp-4) var(--ui-inset); }
-.wide-course-row:focus-visible { outline-offset: -3px; }
+.wide-course-row { padding: var(--sp-4) var(--sp-3); }
+.wide-course-row :is(.course-lesson-range,.course-remaining,.wide-course-progress) {
+  margin-inline-start: calc(.55rem + var(--sp-2));
+}
+.wide-course-row:focus-visible { outline-offset: -2px; }
 .wide-course-row strong::before {
   display: inline-block;
   content: "";
@@ -3486,7 +3497,7 @@ body { font-size: var(--ui-body); line-height: var(--ui-body-leading); }
 #panel-r .day-lesson + .day-lesson { border-top-color: var(--border-lt); }
 #panel-r .day-lesson-time { font-variant-numeric: tabular-nums; }
 .study-brief-card {
-  padding: var(--sp-3) var(--sp-4);
+  padding: var(--sp-3);
   background: var(--accent-tint);
   border-color: color-mix(in srgb,var(--accent) 16%,transparent);
 }
@@ -3581,7 +3592,7 @@ dialog[data-app-dialog][open]::backdrop { animation: studyos-fade-in 140ms ease-
   font-weight: 700;
   letter-spacing: 0;
 }
-:is(#course-summary,.day-list-status,.study-local,.study-meta,.study-brief-meta,.account-backup-title) {
+:is(#course-summary,.study-local,.study-meta,.study-brief-meta,.account-backup-title) {
   font-size: var(--ui-caption);
   line-height: var(--ui-caption-leading);
 }
@@ -3803,7 +3814,7 @@ body:has(#drag-ghost.active) .week-wrap .week-ev { pointer-events: none; }
 }
 #global-search-dialog .makeup-head {flex:none;margin:0;}
 #global-search-dialog .study-field {flex:none;margin:0;}
-#global-search-status {flex:none;margin:0;}
+#global-search-dialog :is(#global-search-example,#global-search-status) {flex:none;margin:0;}
 #global-search-status:empty {display:none;}
 #global-search-results {min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:4px;}
 .global-search-group h3 {margin:10px 4px 4px;font-size:var(--ui-label);color:var(--text-2);}
@@ -3821,8 +3832,7 @@ body:has(#drag-ghost.active) .week-wrap .week-ev { pointer-events: none; }
 #review-plan-dialog .study-field{margin-block:12px;}
 #review-plan-source{overflow-wrap:anywhere;}
 #review-plan-form [hidden],#paper-group-actions [hidden]{display:none;}
-.review-plan-presets{justify-content:flex-start;gap:8px;}
-.review-plan-presets button[aria-pressed=true]{background:var(--nav-sel);}
+.review-plan-presets{justify-content:flex-start;}
 .planned-review-list{display:grid;gap:8px;margin-block:8px;}
 .planned-review-row{flex-wrap:wrap;}
 .planned-review-row .study-brief-text{min-width:min(100%,9rem);}
@@ -3845,9 +3855,9 @@ body:has(#drag-ghost.active) .week-wrap .week-ev { pointer-events: none; }
   border-radius:var(--r-sm);
 }
 #panel-r .day-lesson .day-card-head {
-  grid-template-columns:44px 8px minmax(0,1fr) 44px;
+  grid-template-columns:var(--lesson-check) var(--lesson-mark) minmax(0,1fr) 44px;
   align-items:start;
-  gap:4px;
+  gap:var(--lesson-gap);
   margin-bottom:0;
 }
 #panel-r .day-lesson .day-card-head > .dot {
@@ -3965,6 +3975,7 @@ body:has(#drag-ghost.active) .week-wrap .week-ev { pointer-events: none; }
   --field-label-gap:.375rem;
   --field-surface:var(--field,var(--surface));
   --field-stroke:var(--field-border,var(--border-strong));
+  --field-focus-stroke:var(--ui-focus);
 }
 :is(input:not([type]),input:is([type=text],[type=search],[type=number],[type=date],[type=time],[type=email],[type=password],[type=url],[type=tel]),select,textarea,.schedule-time-trigger){
   box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:var(--field-height);
@@ -3973,12 +3984,38 @@ body:has(#drag-ghost.active) .week-wrap .week-ev { pointer-events: none; }
   font:inherit;font-size:max(16px,1rem);line-height:1.4;letter-spacing:normal;
 }
 textarea{min-height:max(68px,4.25rem);resize:vertical;}
+:is(input:not([type]),input:is([type=text],[type=search],[type=number],[type=date],[type=time],[type=email],[type=password],[type=url],[type=tel]),select:not([multiple]),.schedule-time-trigger){
+  border-radius:var(--r-pill);
+}
+textarea[data-elastic-field]{
+  --field-padding-block:max(.5rem,calc((var(--field-height) - 1lh - 2px)/2));
+  --field-compact-height:calc(1lh + 2 * var(--field-padding-block) + 2px);
+  display:block;
+  height:var(--field-compact-height);
+  min-height:var(--field-compact-height);
+  max-height:max(var(--field-compact-height),min(15rem,42dvh));
+  margin:0;
+  padding-block:var(--field-padding-block);
+  border-radius:calc(var(--field-compact-height)/2);
+  overflow-wrap:anywhere;
+  resize:none;
+  transition:height 140ms var(--motion-ease),border-radius 140ms var(--motion-ease);
+}
+textarea[data-elastic-field][data-multiline]{
+  height:var(--field-content-height);
+  border-radius:var(--r-sm);
+}
+@media(prefers-reduced-motion:reduce){
+  textarea[data-elastic-field]{transition:none;}
+}
 select:not([multiple]){appearance:auto;}
 input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
-:is(input:not([type]),input:is([type=text],[type=search],[type=number],[type=date],[type=time],[type=email],[type=password],[type=url],[type=tel]),select,textarea,.schedule-time-trigger):focus,:is(input:not([type]),input:is([type=text],[type=search],[type=number],[type=date],[type=time],[type=email],[type=password],[type=url],[type=tel]),select,textarea,.schedule-time-trigger)[aria-expanded=true]{border-color:var(--accent);}
-:is(input:not([type]),input:is([type=text],[type=search],[type=number],[type=date],[type=time],[type=email],[type=password],[type=url],[type=tel]),select,textarea,.schedule-time-trigger):focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
-:is(input:not([type]),input:is([type=text],[type=search],[type=number],[type=date],[type=time],[type=email],[type=password],[type=url],[type=tel]),select,textarea,.schedule-time-trigger):is([aria-invalid=true],:user-invalid){border-color:var(--danger-c);}
-:is(input:not([type]),input:is([type=text],[type=search],[type=number],[type=date],[type=time],[type=email],[type=password],[type=url],[type=tel]),select,textarea,.schedule-time-trigger):is([aria-invalid=true],:user-invalid):focus-visible{outline-color:var(--danger-c);}
+:is(input:not([type]),input:is([type=text],[type=search],[type=number],[type=date],[type=time],[type=email],[type=password],[type=url],[type=tel]),select,textarea,.schedule-time-trigger):is(:focus,[aria-expanded=true]){border-color:var(--accent);outline:none;}
+:is(input:not([type]),input:is([type=text],[type=search],[type=number],[type=date],[type=time],[type=email],[type=password],[type=url],[type=tel]),select,textarea,.schedule-time-trigger):focus-visible{border-color:var(--field-focus-stroke);box-shadow:inset 0 0 0 1px var(--field-focus-stroke);}
+@media (forced-colors:active){
+  :is(input:not([type]),input:is([type=text],[type=search],[type=number],[type=date],[type=time],[type=email],[type=password],[type=url],[type=tel]),select,textarea,.schedule-time-trigger):focus-visible{outline:2px solid Highlight;outline-offset:-2px;}
+}
+:is(input:not([type]),input:is([type=text],[type=search],[type=number],[type=date],[type=time],[type=email],[type=password],[type=url],[type=tel]),select,textarea,.schedule-time-trigger):is([aria-invalid=true],:user-invalid){--field-focus-stroke:var(--danger-c);border-color:var(--danger-c);}
 :is(input:not([type]),input:is([type=text],[type=search],[type=number],[type=date],[type=time],[type=email],[type=password],[type=url],[type=tel]),select,textarea,.schedule-time-trigger)[readonly]{background-color:var(--card-2);color:var(--text-2);}
 :is(input:not([type]),input:is([type=text],[type=search],[type=number],[type=date],[type=time],[type=email],[type=password],[type=url],[type=tel]),select,textarea,.schedule-time-trigger):disabled{background-color:var(--sunken);color:var(--text-3);-webkit-text-fill-color:currentColor;opacity:1;cursor:not-allowed;}
 :is(.form-label,.study-field,.lesson-time-field legend,label:has(+ :is(input:not([type]),input:is([type=text],[type=search],[type=number],[type=date],[type=time],[type=email],[type=password],[type=url],[type=tel]),select,textarea,.schedule-time-trigger))){
@@ -3995,10 +4032,22 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
   cursor:pointer;background:var(--card-2);color:var(--text);font-size:1.375rem;line-height:1;}
 #paper-actions-menu summary::-webkit-details-marker{display:none;}
 #paper-actions-menu[open] summary{background:var(--accent-tint);color:var(--accent-h);}
+.control-rows{
+  display:grid;gap:0;overflow:hidden;background:var(--sunken);
+  border:1px solid var(--border-lt);border-radius:var(--r-sm);
+}
+.control-rows > .btn,#account-panel .control-rows > :is(#account-export,#account-import){
+  width:100%;min-height:var(--ui-control);justify-content:flex-start;text-align:start;
+  border:0;border-radius:0;box-shadow:none;background:transparent;
+}
+.control-rows > .btn:not([hidden]) ~ .btn,#account-panel .control-rows > #account-export:not([hidden]) + #account-import{
+  border-block-start:1px solid var(--border-lt);
+}
+@media (hover:hover) and (pointer:fine){
+  .control-rows > .btn:not(:disabled):hover,#account-panel .control-rows > :is(#account-export,#account-import):hover{background:var(--sunken-h);}
+}
 .paper-actions-menu-panel{position:absolute;inset:calc(100% + 4px) 0 auto auto;z-index:3;
-  min-width:9rem;padding:var(--sp-2);display:grid;gap:4px;background:var(--elevated);
-  border:1px solid var(--border);border-radius:var(--r-sm);box-shadow:var(--shadow-md);}
-.paper-actions-menu-panel .btn{justify-content:flex-start;min-height:44px;}
+  min-width:9rem;background:var(--elevated);box-shadow:var(--shadow-md);}
 .paper-actions-menu-panel [data-study-action=paper-delete]{color:var(--danger-c);}
 #paper-answer-key{width:min(650px,calc(100% - 24px));overflow-wrap:anywhere;}
 #paper-answer-key-error:empty,#paper-answer-key-preview[hidden]{display:none;}
@@ -4010,10 +4059,12 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
 .paper-answer-key-values div{padding:var(--sp-2);background:var(--card-2);border-radius:var(--r-sm);}
 .paper-answer-key-values dd{margin:0;}
 .paper-archive-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:var(--sp-3);}
+.paper-archive-toolbar[hidden]{display:none;}
 .paper-archive-toolbar .study-field{flex:1 1 16rem;margin:0;}
 .paper-archive-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);}
 #paper-archive-status:empty{display:none;}
 .paper-year{margin-block:var(--sp-5);}
+#study-room .paper-year > h3{padding-inline:var(--card-inset);}
 .paper-year .study-paper-list{margin-block-start:var(--sp-2);}
 .paper-year .memo-card-name{overflow-wrap:anywhere;}
 .paper-year .study-paper-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));}
@@ -4026,7 +4077,10 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
 }
 .study-paper-card:has(.paper-card-resume) .memo-card{border-radius:var(--r-sm) var(--r-sm) 0 0;}
 .paper-card-progress{margin:0;}
-.paper-card-resume{align-self:flex-end;margin:0 var(--sp-3) var(--sp-3);}
+.paper-card-resume{
+  align-self:flex-end;margin:0 var(--sp-3) var(--sp-3);
+  max-width:calc(100% - 2 * var(--sp-3));white-space:normal;overflow-wrap:anywhere;text-wrap:balance;
+}
 .past-question-link{border:0;background:none;color:var(--text);font:inherit;text-align:start;width:100%;min-height:44px;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer;}
 .past-question-link:hover,.past-question-link:focus-visible{color:var(--accent-h);}
 .past-options{padding-inline-start:1.5rem;overflow-wrap:anywhere;}
@@ -4064,10 +4118,7 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
   .paper-answer-actions{position:sticky;bottom:0;z-index:2;margin-top:var(--sp-3);padding:var(--sp-2) 0;
     background:var(--surface);border-top:1px solid var(--border-lt);}
 }
-#study-room .paper-exam-tools{justify-content:space-between;margin-block:var(--sp-2) var(--sp-3);}
-.paper-exam-tools [data-study-action=paper-exam-clear]{background:transparent;color:var(--text-2);}
-.paper-exam-tools [data-study-action=paper-exam-clear]:hover:not(:disabled){background:var(--sunken);}
-.paper-exam-tools [data-study-action=paper-exam-clear]:disabled{opacity:.56;}
+#study-room .paper-exam-tools{justify-content:flex-start;margin-block:var(--sp-2) var(--sp-3);}
 .paper-exam-durations:not([hidden]){display:flex;flex-wrap:wrap;gap:var(--sp-3);}
 .paper-exam-warning:empty{display:none;}
 .paper-exam-header{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);}
@@ -4147,6 +4198,10 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
 .paper-management{background:var(--card-2);}
 .paper-management .study-actions{margin-block-end:0;}
 .paper-workflow-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);flex-wrap:wrap;}
+#paper-mixed-questions > summary{display:inline-flex;list-style:none;}
+#paper-mixed-questions > summary::-webkit-details-marker{display:none;}
+#paper-mixed-questions[open] > summary .paper-mixed-expand,
+#paper-mixed-questions:not([open]) > summary .paper-mixed-collapse{display:none;}
 .paper-mode-surface{margin-block-end:var(--sp-4);}
 .paper-archive-toolbar{padding:var(--sp-3);border:1px solid var(--border-lt);border-radius:var(--r-md);background:var(--card);}
 .paper-choice-code{display:inline-grid;place-items:center;flex:none;align-self:start;min-width:1.65em;padding:0 .25em;
@@ -4157,6 +4212,13 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
 .past-answer-choices label:has(:checked) .paper-choice-code{border-color:var(--selection-edge);}
 .paper-batch-options{padding-inline:var(--sp-3);}
 #paper-exam-form{container:paper-form / inline-size;}
+/* Bound the reading measure without narrowing the answer hit area. */
+#paper-exam-form h3.study-copy{max-inline-size:36em;}
+#paper-exam-form .past-answer-choices label > span:last-child{max-inline-size:32em;}
+#paper-attempt-info{margin-block-end:var(--sp-1);}
+#paper-exam-form .past-answer-choices{margin-block:var(--sp-2) 0;}
+#paper-exam-form .past-answer-choices legend{padding-inline:0;margin-block-end:var(--sp-1);}
+.study-surface:has(> #paper-exam-form){padding-block-end:var(--sp-2);}
 .paper-passage{min-width:0;align-self:start;}
 .paper-passage-wide{display:none;}
 .paper-passage-narrow{margin-block:0 var(--sp-3);}
@@ -4194,13 +4256,14 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
 #paper-group-actions[hidden]{display:none;}
 .paper-result-filters{
   flex-wrap:nowrap;max-width:100%;margin-block:var(--sp-3);
-  overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;
+  scrollbar-width:thin;
 }
 .paper-result-filters .btn{flex:none;padding-inline:clamp(var(--sp-1),2vw,var(--sp-2));}
 #paper-pdf-options{border:0;min-inline-size:0;margin-block:var(--sp-3);padding:0;}
 #paper-pdf-options legend{font-size:var(--ui-label);font-weight:650;}
 #paper-pdf-options label{display:flex;align-items:center;gap:var(--sp-2);min-height:44px;cursor:pointer;}
-#paper-pdf-options label:has(:focus-visible){outline:2px solid var(--ui-focus);outline-offset:2px;border-radius:var(--r-xs);}
+#paper-pdf-options label:has(:focus-visible){outline:2px solid var(--ui-focus);outline-offset:-2px;border-radius:var(--r-xs);}
+#paper-pdf-options label:has(:focus-visible) input:focus-visible{outline:none;}
 #paper-pdf-options input{accent-color:var(--selection-indicator);flex:none;}
 #paper-pdf-status:empty,#paper-pdf-error:empty{display:none;}
 #paper-pdf-download{display:inline-flex;align-items:center;text-decoration:none;}
@@ -4247,7 +4310,7 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
 }
 @media(min-width:800px){
   #study-room:has(.paper-review-layout){width:min(100%,1120px);}
-  .paper-review-layout{grid-template-columns:minmax(220px,.85fr) minmax(0,2fr);}
+  .paper-review-layout{grid-template-columns:minmax(min(20rem,42%),.85fr) minmax(0,2fr);}
   .paper-review-sidebar{display:block;position:sticky;top:16px;min-width:0;}
   .paper-review-sidebar #paper-result-list{max-height:60vh;overflow-y:auto;overscroll-behavior:contain;}
 }
@@ -4276,24 +4339,23 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
   .past-answer-choices label:not(:has(:checked)):hover,
   .paper-exam-grid .btn[data-answered=false]:not([aria-current]):hover{background:var(--sunken-h);}
 }
-:is(.cal-cell,.week-day-button,.paper-exam-grid .btn,.paper-exam-tools .btn):focus-visible,
-.past-answer-choices label:has(:focus-visible){
-  outline:2px dashed var(--ui-focus);outline-offset:-3px;
+:is(.cal-cell,.week-day-button,.paper-exam-grid .btn,.paper-exam-tools .btn):focus-visible{
+  outline:2px dashed var(--ui-focus);outline-offset:-2px;
 }
-
+.past-answer-choices label:has(:focus-visible) input:focus-visible{outline:none;}
 .past-answer-choices input{grid-area:1/1;margin:0;accent-color:var(--selection-indicator);}
 /* Shared workspace surfaces and responsive calendar detail. */
 #calendar-day-slot[hidden]{display:none;}
 #panel-r .day-heading{align-items:center;flex-wrap:wrap;min-width:0;}
 #panel-r .day-heading h2{overflow-wrap:anywhere;}
 #panel-r .day-schedule-entry{min-width:0;}
-#panel-r .day-panel-main .day-list-status{padding-inline:var(--sp-2);}
 #panel-r .day-study-options{
   display:grid;gap:var(--sp-2);margin-top:var(--sp-2);
 }
 #panel-r :is(.study-due-list,.study-exam-row){
   min-width:0;overflow-wrap:anywhere;
 }
+#panel-r :is(#today-tasks-title,#study-brief-title){padding-inline:var(--card-inset);}
 #panel-r .study-brief-card{
   background:var(--surface);border-color:var(--border-lt);gap:var(--sp-3);
 }
@@ -4305,16 +4367,15 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
 .study-brief-option{gap:var(--sp-2);padding-block:var(--sp-2);border-bottom:1px solid var(--border-lt);}
 #panel-r #study-exams-title{cursor:pointer;min-height:44px;align-content:center;}
 #panel-r #study-exams .study-exam-row{margin-block-start:var(--sp-2);}
-#today-lesson-progress{margin-block-end:var(--sp-3);max-inline-size:18rem;}
-#today-lesson-progress-text{color:var(--text-2);font-size:var(--ui-caption);font-variant-numeric:tabular-nums;}
-#today-lesson-progress-bar{
+.lesson-progress{max-inline-size:18rem;}
+.lesson-progress-caption{color:var(--text-2);font-size:var(--ui-caption);font-variant-numeric:tabular-nums;}
+.lesson-progress-bar{
   appearance:none;display:block;inline-size:100%;block-size:3px;margin-block-start:5px;
   border:0;border-radius:var(--r-pill);background:var(--sunken);overflow:hidden;
 }
-#today-lesson-progress-bar[hidden]{display:none;}
-#today-lesson-progress-bar::-webkit-progress-bar{background:var(--sunken);}
-#today-lesson-progress-bar::-webkit-progress-value{background:var(--accent);border-radius:var(--r-pill);}
-#today-lesson-progress-bar::-moz-progress-bar{background:var(--accent);border-radius:var(--r-pill);}
+.lesson-progress-bar::-webkit-progress-bar{background:var(--sunken);}
+.lesson-progress-bar::-webkit-progress-value{background:var(--accent);border-radius:var(--r-pill);}
+.lesson-progress-bar::-moz-progress-bar{background:var(--accent);border-radius:var(--r-pill);}
 #panel-r[data-day-context=today] .day-panel-shell{gap:var(--sp-4);}
 #panel-r[data-day-context=today] .day-schedule-entry{margin-block-end:var(--sp-3);}
 #study-room .study-home-modes{
@@ -4325,7 +4386,7 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
 #study-room .study-home-modes button{border-radius:var(--r-pill);}
 #study-room .paper-archive-modes{
   grid-template-columns:repeat(3,minmax(max-content,1fr));
-  width:min(100%,25rem);overflow-x:auto;scrollbar-width:thin;
+  width:min(100%,25rem);scrollbar-width:thin;
 }
 .paper-archive-modes button{display:flex;align-items:center;justify-content:center;gap:.38em;white-space:nowrap;}
 .paper-mode-count{
@@ -4377,7 +4438,6 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
     background:var(--surface);border:1px solid var(--border-lt);border-radius:var(--r-lg);box-shadow:none;
   }
   #calendar-day-slot #panel-r .day-heading h2{font-size:var(--ui-heading);}
-  #calendar-day-slot #panel-r .day-panel-meta{order:0;}
   #calendar-day-slot #panel-r .day-panel-shell{gap:var(--sp-4);}
 }
 </style>
@@ -4516,10 +4576,10 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
   }
   @media(max-width:767px){
     /* Keep end-of-scroll clearance inside scrollable tabs so content passes behind the glass dock. */
-    html:not([data-keyboard-viewport]) .app-shell:has(:is(#panel-r,#panel-l).mob-active,#study-room:not([hidden])):not(:has(#today-task-lists input:focus)){
+    html:not([data-keyboard-viewport]) .app-shell:has(:is(#panel-r,#panel-l).mob-active,#study-room:not([hidden])):not(:has(#today-task-lists textarea:focus)){
       padding-block-end:0;
     }
-    html:not([data-keyboard-viewport]) :is(#panel-r,#panel-l).mob-active:not(:has(#today-task-lists input:focus)),
+    html:not([data-keyboard-viewport]) :is(#panel-r,#panel-l).mob-active:not(:has(#today-task-lists textarea:focus)),
     html:not([data-keyboard-viewport]) #study-room:not([hidden]){
       padding-block-end:calc(var(--sp-6) + var(--bot-h));
       scroll-padding-block-end:var(--bot-h);
@@ -4587,173 +4647,58 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
   transform:translate3d(var(--nav-drag-x,var(--pill-x)),var(--nav-drag-y,var(--pill-y)),0);
   will-change:transform,width,height;
 }
-/* Beat ID-weighted base rules (#panel-cal .view-toggle) so .wide-tabs & .bottom-nav stay transparent and driven 100% by spring JS. */
+/* The spring controls geometry and material on the same selection layer. */
 :is(#touch-nav-spec,.wide-tabs,.bottom-nav)[data-touch-nav-pill][data-pill-ready]::before,
 :is(#touch-nav-spec,.wide-tabs,.bottom-nav)[data-touch-nav-pill][data-pill-ready][data-pill-moving]::before {
-  background-color:transparent !important;
-  transition-property:box-shadow,filter !important;
-  transition-duration:150ms !important;
-  transition-timing-function:var(--ease-ios) !important;
+  background-color:var(--nav-pill-fill,var(--nav-sel)) !important;
+  transition:none !important;
 }
-/* .wide-tabs retains strong convex Liquid Glass lens optics. */
-.wide-tabs[data-touch-nav-pill] {
+:is(.wide-tabs,.bottom-nav)[data-touch-nav-pill] {
   --nav-drag-transition:none;
-  --nav-drag-top:rgba(255,253,249,.34);
-  --nav-drag-mid:rgba(246,230,210,.15);
-  --nav-drag-bot:rgba(235,212,184,.24);
-  --nav-drag-specular:rgba(255,255,255,.94);
-  --nav-drag-caustic:rgba(214,166,118,.42);
-  --nav-drag-rim-tint:rgba(255,250,242,.34);
-  --nav-drag-rim:rgba(255,255,255,1);
-  --nav-drag-edge:rgba(138,86,52,.42);
-  --nav-drag-bottom-glint:rgba(188,134,88,.42);
-  --nav-drag-inner-glow:rgba(255,251,244,.44);
-  --nav-drag-edge-caustic:rgba(255,248,236,.52);
-  --nav-drag-shadow:0 3px 10px rgba(59,36,24,.14),0 0 0 .5px rgba(138,86,52,.12);
-  --nav-pill-shadow-layer:inset 0 0 0 1px var(--nav-drag-edge),
-    inset 0 1.25px 0 var(--nav-drag-rim),
-    inset 0 -1px 0 var(--nav-drag-bottom-glint),
-    inset var(--nav-edge-shift,0px) 0 6px var(--nav-drag-edge-caustic),
-    inset 0 0 7px var(--nav-drag-inner-glow),
-    var(--nav-drag-shadow);
+  --nav-material:0;
+  --nav-specular:#fffaf2;
+  --nav-reflection:#d6a676;
+  --nav-lift-shadow:rgba(59,36,24,.22);
+  --nav-specularity:76%;
+  --nav-reflectivity:40%;
+  --nav-blur:7px;
+  --nav-saturation:115%;
+  --nav-shadow-drop:8px;
+  --nav-shadow-radius:22px;
+  --nav-pill-shadow-layer:none;
 }
-:root[data-theme=dark] .wide-tabs[data-touch-nav-pill] {
-  --nav-drag-top:rgba(124,132,148,.24);
-  --nav-drag-mid:rgba(74,79,90,.14);
-  --nav-drag-bot:rgba(58,63,74,.22);
-  --nav-drag-specular:rgba(255,255,255,.54);
-  --nav-drag-caustic:rgba(212,222,242,.26);
-  --nav-drag-rim-tint:rgba(226,234,248,.16);
-  --nav-drag-rim:rgba(246,249,255,.68);
-  --nav-drag-edge:rgba(218,226,242,.44);
-  --nav-drag-bottom-glint:rgba(204,214,234,.28);
-  --nav-drag-inner-glow:rgba(232,238,250,.18);
-  --nav-drag-edge-caustic:rgba(236,242,255,.28);
-  --nav-drag-shadow:0 3px 10px rgba(0,0,0,.36);
-}
-.wide-tabs[data-touch-nav-pill]::before {
-  background-color:transparent !important;
-  background-image:
-    radial-gradient(62% 88% at var(--nav-glint-x,50%) 0%,var(--nav-drag-specular) 0%,transparent 62%),
-    radial-gradient(56% 74% at calc(100% - var(--nav-glint-x,50%)) 100%,var(--nav-drag-caustic) 0%,transparent 60%),
-    radial-gradient(115% 135% at 50% 50%,transparent 56%,var(--nav-drag-rim-tint) 94%,var(--nav-drag-specular) 100%),
-    linear-gradient(var(--nav-glint-angle,168deg),var(--nav-drag-top) 0%,var(--nav-drag-mid) 50%,var(--nav-drag-bot) 100%);
-}
-.wide-tabs[data-touch-nav-pill][data-touch-nav-pill-raised] {
-  --nav-drag-top:rgba(255,253,248,.22);
-  --nav-drag-mid:rgba(245,228,206,.09);
-  --nav-drag-bot:rgba(232,202,168,.18);
-  --nav-drag-specular:rgba(255,255,255,.99);
-  --nav-drag-caustic:rgba(214,164,114,.58);
-  --nav-drag-rim-tint:rgba(255,252,246,.46);
-  --nav-drag-rim:rgba(255,255,255,1);
-  --nav-drag-edge:rgba(138,86,52,.52);
-  --nav-drag-bottom-glint:rgba(176,120,76,.50);
-  --nav-drag-inner-glow:rgba(255,250,242,.62);
-  --nav-drag-edge-caustic:rgba(255,252,244,.76);
-  --nav-drag-shadow:0 10px 26px rgba(59,36,24,.20),0 3px 8px rgba(59,36,24,.12);
-  --nav-pill-shadow-layer:inset 0 0 0 1.25px var(--nav-drag-edge),
-    inset 0 1.5px 0 var(--nav-drag-rim),
-    inset 0 -1.5px 0 var(--nav-drag-bottom-glint),
-    inset var(--nav-edge-shift,0px) 0 8px var(--nav-drag-edge-caustic),
-    inset 0 0 11px var(--nav-drag-inner-glow),
-    var(--nav-drag-shadow);
-}
-:root[data-theme=dark] .wide-tabs[data-touch-nav-pill][data-touch-nav-pill-raised] {
-  --nav-drag-top:rgba(146,154,172,.20);
-  --nav-drag-mid:rgba(86,92,106,.10);
-  --nav-drag-bot:rgba(68,74,88,.18);
-  --nav-drag-specular:rgba(255,255,255,.90);
-  --nav-drag-caustic:rgba(220,230,248,.44);
-  --nav-drag-rim-tint:rgba(234,240,252,.26);
-  --nav-drag-rim:rgba(250,252,255,.96);
-  --nav-drag-edge:rgba(232,238,250,.78);
-  --nav-drag-bottom-glint:rgba(218,226,242,.50);
-  --nav-drag-inner-glow:rgba(236,242,252,.30);
-  --nav-drag-edge-caustic:rgba(244,248,255,.52);
-  --nav-drag-shadow:0 10px 26px rgba(0,0,0,.52),0 3px 8px rgba(0,0,0,.30);
-}
-/* .bottom-nav shares drag + spring physics but uses lighter glass without heavy convex magnification. */
 .bottom-nav[data-touch-nav-pill] {
-  --nav-drag-transition:none;
-  --nav-drag-top:rgba(255,253,249,.68);
-  --nav-drag-mid:rgba(246,232,214,.46);
-  --nav-drag-bot:rgba(236,216,192,.54);
-  --nav-drag-rim:rgba(255,255,255,.92);
-  --nav-drag-edge:rgba(138,86,52,.30);
-  --nav-drag-bottom-glint:rgba(188,134,88,.24);
-  --nav-drag-inner-glow:rgba(255,251,244,.28);
-  --nav-drag-shadow:0 2px 8px rgba(59,36,24,.10);
-  --nav-pill-shadow-layer:inset 0 0 0 1px var(--nav-drag-edge),
-    inset 0 1px 0 var(--nav-drag-rim),
-    inset 0 -1px 0 var(--nav-drag-bottom-glint),
-    inset 0 0 4px var(--nav-drag-inner-glow),
-    var(--nav-drag-shadow);
+  --nav-specularity:40%;
+  --nav-reflectivity:24%;
+  --nav-blur:6px;
+  --nav-saturation:45%;
+  --nav-shadow-drop:5px;
+  --nav-shadow-radius:14px;
 }
-:root[data-theme=dark] .bottom-nav[data-touch-nav-pill] {
-  --nav-drag-top:rgba(104,110,124,.38);
-  --nav-drag-mid:rgba(68,72,82,.26);
-  --nav-drag-bot:rgba(54,58,68,.32);
-  --nav-drag-rim:rgba(244,248,255,.36);
-  --nav-drag-edge:rgba(214,222,238,.28);
-  --nav-drag-bottom-glint:rgba(200,210,230,.16);
-  --nav-drag-inner-glow:rgba(230,236,248,.10);
-  --nav-drag-shadow:0 2px 8px rgba(0,0,0,.28);
+:root[data-theme=dark] :is(.wide-tabs,.bottom-nav)[data-touch-nav-pill] {
+  --nav-specular:#f6f9ff;
+  --nav-reflection:#d4def2;
+  --nav-lift-shadow:rgba(0,0,0,.48);
 }
-.bottom-nav[data-touch-nav-pill]::before {
-  background-color:transparent !important;
-  background-image:
-    radial-gradient(56% 78% at var(--nav-glint-x,50%) 0%,var(--nav-drag-rim) 0%,transparent 65%),
-    linear-gradient(var(--nav-glint-angle,172deg),var(--nav-drag-top) 0%,var(--nav-drag-mid) 52%,var(--nav-drag-bot) 100%);
+:is(.wide-tabs,.bottom-nav)[data-touch-nav-pill]::before {
+  background-image:none;
 }
-.bottom-nav[data-touch-nav-pill][data-touch-nav-pill-raised] {
-  --nav-drag-top:rgba(255,253,248,.60);
-  --nav-drag-mid:rgba(245,228,206,.38);
-  --nav-drag-bot:rgba(232,206,176,.46);
-  --nav-drag-rim:rgba(255,255,255,.98);
-  --nav-drag-edge:rgba(138,86,52,.42);
-  --nav-drag-bottom-glint:rgba(176,120,76,.34);
-  --nav-drag-inner-glow:rgba(255,250,242,.38);
-  --nav-drag-shadow:0 6px 16px rgba(59,36,24,.15),0 2px 5px rgba(59,36,24,.09);
-}
-:root[data-theme=dark] .bottom-nav[data-touch-nav-pill][data-touch-nav-pill-raised] {
-  --nav-drag-top:rgba(124,132,148,.42);
-  --nav-drag-mid:rgba(82,88,100,.30);
-  --nav-drag-bot:rgba(64,70,82,.36);
-  --nav-drag-rim:rgba(250,252,255,.58);
-  --nav-drag-edge:rgba(228,234,248,.46);
-  --nav-drag-bottom-glint:rgba(210,220,238,.26);
-  --nav-drag-inner-glow:rgba(236,242,252,.16);
-  --nav-drag-shadow:0 6px 18px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.22);
-}
-@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))) {
-  .wide-tabs[data-touch-nav-pill]::before {
-    -webkit-backdrop-filter:blur(8px) saturate(195%) brightness(1.04) contrast(1.03);
-    backdrop-filter:blur(8px) saturate(195%) brightness(1.04) contrast(1.03);
+@supports (color:color-mix(in srgb,white,transparent)) {
+  :is(.wide-tabs,.bottom-nav)[data-touch-nav-pill] {
+    --nav-pill-fill:color-mix(in srgb,var(--nav-sel) calc(78% - var(--nav-material)*27%),transparent);
   }
-  :root[data-theme=dark] .wide-tabs[data-touch-nav-pill]::before {
-    -webkit-backdrop-filter:blur(8px) saturate(185%) brightness(1.14) contrast(1.04);
-    backdrop-filter:blur(8px) saturate(185%) brightness(1.14) contrast(1.04);
+  :is(.wide-tabs,.bottom-nav)[data-touch-nav-pill][data-touch-nav-pill-raised] {
+    --nav-pill-shadow-layer:
+      inset var(--nav-edge-shift,0px) calc(var(--nav-material)*1px) calc(var(--nav-material)*3px) color-mix(in srgb,var(--nav-specular) calc(var(--nav-material)*62%),transparent),
+      0 calc(var(--nav-material)*var(--nav-shadow-drop)) calc(var(--nav-material)*var(--nav-shadow-radius)) color-mix(in srgb,var(--nav-lift-shadow) calc(var(--nav-material)*100%),transparent);
   }
-  .wide-tabs[data-touch-nav-pill][data-touch-nav-pill-raised]::before {
-    -webkit-backdrop-filter:blur(7px) saturate(215%) brightness(1.08) contrast(1.05);
-    backdrop-filter:blur(7px) saturate(215%) brightness(1.08) contrast(1.05);
-  }
-  :root[data-theme=dark] .wide-tabs[data-touch-nav-pill][data-touch-nav-pill-raised]::before {
-    -webkit-backdrop-filter:blur(7px) saturate(200%) brightness(1.22) contrast(1.06);
-    backdrop-filter:blur(7px) saturate(200%) brightness(1.22) contrast(1.06);
-  }
-  .bottom-nav[data-touch-nav-pill]::before {
-    -webkit-backdrop-filter:blur(6px) saturate(130%);
-    backdrop-filter:blur(6px) saturate(130%);
-  }
-  .bottom-nav[data-touch-nav-pill][data-touch-nav-pill-raised]::before {
-    -webkit-backdrop-filter:blur(6px) saturate(145%) brightness(1.02);
-    backdrop-filter:blur(6px) saturate(145%) brightness(1.02);
-  }
-  :root[data-theme=dark] .bottom-nav[data-touch-nav-pill][data-touch-nav-pill-raised]::before {
-    -webkit-backdrop-filter:blur(6px) saturate(140%) brightness(1.06);
-    backdrop-filter:blur(6px) saturate(140%) brightness(1.06);
+  :is(.wide-tabs,.bottom-nav)[data-touch-nav-pill][data-touch-nav-pill-raised]::before {
+    background-image:
+      radial-gradient(62% 88% at var(--nav-glint-x,50%) 0%,color-mix(in srgb,var(--nav-specular) calc(var(--nav-material)*var(--nav-specularity)),transparent),transparent 68%),
+      radial-gradient(56% 74% at calc(100% - var(--nav-glint-x,50%)) 100%,color-mix(in srgb,var(--nav-reflection) calc(var(--nav-material)*var(--nav-reflectivity)),transparent),transparent 64%),
+      linear-gradient(var(--nav-glint-angle,168deg),color-mix(in srgb,var(--nav-specular) calc(var(--nav-material)*18%),transparent),transparent 58%);
+    -webkit-backdrop-filter:blur(calc(var(--nav-material)*var(--nav-blur))) saturate(calc(100% + var(--nav-material)*var(--nav-saturation)));
+    backdrop-filter:blur(calc(var(--nav-material)*var(--nav-blur))) saturate(calc(100% + var(--nav-material)*var(--nav-saturation)));
   }
 }
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
@@ -4798,33 +4743,57 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
   --seg-dock-bg:rgba(235,224,210,.64);
   --seg-dock-edge:rgba(138,86,52,.13);
   --seg-dock-highlight:rgba(255,255,255,.60);
-  --seg-pill-bg:linear-gradient(180deg,rgba(255,253,249,.90) 0%,rgba(249,240,228,.78) 100%);
-  --seg-pill-rim:rgba(255,255,255,.94);
+  --seg-pill-bg:rgba(249,240,228,.86);
   --seg-pill-edge:rgba(138,86,52,.24);
-  --seg-pill-shadow:0 1px 4px rgba(59,36,24,.10),0 0 0 .5px rgba(138,86,52,.08);
 }
 :root[data-theme=dark] {
   --seg-dock-bg:rgba(48,50,57,.70);
   --seg-dock-edge:rgba(255,255,255,.10);
   --seg-dock-highlight:rgba(255,255,255,.09);
-  --seg-pill-bg:linear-gradient(180deg,rgba(88,92,102,.76) 0%,rgba(66,70,79,.66) 100%);
-  --seg-pill-rim:rgba(246,249,255,.26);
+  --seg-pill-bg:rgba(82,86,96,.72);
   --seg-pill-edge:rgba(220,228,242,.24);
-  --seg-pill-shadow:0 2px 6px rgba(0,0,0,.28);
 }
 
-/* ── Secondary segmented controls: thin translucent dock + spring-driven pill, zero ghost fills ── */
+/* Animate the rail behind the selection without moving the labels or hit areas. */
+:is(.wide-tabs,.bottom-nav,#panel-cal .view-toggle,.account-theme,.study-mode-options)::after {
+  transform:scale(calc(1 + var(--pill-rail-pulse,0)*var(--pill-rail-scale-x,.025)),
+    calc(1 + var(--pill-rail-pulse,0)*var(--pill-rail-scale-y,.048)));
+}
+:is(.bottom-nav,#panel-cal .view-toggle,.account-theme,.study-mode-options) {
+  --pill-rail-scale-x:.018;
+  --pill-rail-scale-y:.038;
+}
 :is(#panel-cal .view-toggle,.account-theme,.study-mode-options) {
-  background:var(--seg-dock-bg) !important;
+  background:transparent !important;
   border-radius:var(--r-pill);
+  box-shadow:none;
+}
+:is(#panel-cal .view-toggle,.account-theme,.study-mode-options)::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  border-radius:inherit;
+  background:var(--seg-dock-bg);
   box-shadow:inset 0 0 0 1px var(--seg-dock-edge),inset 0 1px 0 var(--seg-dock-highlight);
+}
+/* Only the labels establish a scroll range. A scrolling rail pulses inward
+   so neither the rail nor the selection adds space beyond the last label. */
+.study-mode-options[data-pill-scrollable]{
+  overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;
+}
+:is(#panel-cal .view-toggle,.account-theme,.study-mode-options)[data-pill-scrollable]::after{
+  transform:translateX(var(--pill-rail-scroll,0px))
+    scale(min(1,calc(1 - var(--pill-rail-pulse,0)*var(--pill-rail-scale-x))),
+          min(1,calc(1 - var(--pill-rail-pulse,0)*var(--pill-rail-scale-y))));
 }
 :is(#panel-cal .view-toggle,.account-theme,.study-mode-options)::before {
   z-index:0 !important;
   border-radius:var(--r-pill) !important;
-  background-color:transparent !important;
-  background-image:var(--seg-pill-bg) !important;
-  box-shadow:inset 0 0 0 1px var(--seg-pill-edge),inset 0 1px 0 var(--seg-pill-rim),var(--seg-pill-shadow) !important;
+  background-color:var(--seg-pill-bg) !important;
+  background-image:none !important;
+  box-shadow:inset 0 0 0 1px var(--seg-pill-edge) !important;
 }
 :is(#touch-nav-spec,#panel-cal .view-toggle,.account-theme,.study-mode-options)[data-pill-ready]::before,
 :is(#touch-nav-spec,#panel-cal .view-toggle,.account-theme,.study-mode-options)[data-pill-ready][data-pill-moving]::before {
@@ -4847,8 +4816,24 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
   text-decoration:none !important;
   -webkit-tap-highlight-color:transparent;
 }
+.study-mode-options:not([data-pill-ready])::before{content:none;}
+.study-mode-options > :is(button[aria-pressed=true],label:has(input:checked)),
+:is(#panel-cal .view-toggle,.account-theme) > button {
+  touch-action:pan-y;
+  touch-action:pan-y pinch-zoom;
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+:is(#paper-batch-filters,.study-radio-segments,.review-plan-presets){
+  flex-wrap:nowrap;max-inline-size:100%;
+}
+:is(#paper-batch-filters,.study-radio-segments,.review-plan-presets) > :is(button,label){
+  flex:none;white-space:nowrap;
+}
 :is(#panel-cal .view-toggle,.account-theme,.study-mode-options) > :is(button,label) {
   border-radius:var(--r-pill);
+  font-weight:650;
   color:var(--segment-text);
   transition:color 150ms var(--motion-ease);
 }
@@ -4865,6 +4850,25 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
 .study-mode-options > label:has(:focus-visible) {
   outline:2px dashed var(--ui-focus);
   outline-offset:-2px;
+}
+
+@supports (color:color-mix(in srgb,white,transparent)) {
+  :is(#panel-cal .view-toggle,.account-theme,.study-mode-options)[data-pill-moving]::before {
+    --lift:var(--nav-material,0);
+    background-image:radial-gradient(70% 85% at var(--nav-glint-x,50%) 0%,color-mix(in srgb,white calc(var(--lift)*40%),transparent),transparent 68%) !important;
+    box-shadow:inset 0 0 0 1px var(--seg-pill-edge),
+      inset 0 calc(var(--lift)*2px) calc(var(--lift)*4px) color-mix(in srgb,white calc(var(--lift)*48%),transparent),
+      0 calc(var(--lift)*5px) calc(var(--lift)*12px) color-mix(in srgb,black calc(var(--lift)*38%),transparent) !important;
+    -webkit-backdrop-filter:blur(calc(var(--lift)*4px));
+    backdrop-filter:blur(calc(var(--lift)*4px));
+  }
+}
+@media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
+  :is(#panel-cal .view-toggle,.account-theme,.study-mode-options)[data-pill-moving]::before {
+    background-image:none !important;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
 }
 
 /* Alignment for labels, count badges and narrow viewports inside secondary segmented controls */
@@ -4924,8 +4928,6 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
   gap:2px;
   padding:3px;
   max-width:100%;
-  overflow-x:auto;
-  overscroll-behavior-inline:contain;
   scrollbar-width:none;
 }
 .paper-result-filters .btn {
@@ -4944,6 +4946,12 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
   .paper-result-filters .btn {
     min-height:44px;
   }
+}
+.paper-review-sidebar .paper-result-filters .btn {
+  min-inline-size:44px;
+  padding-inline:5px;
+  gap:.25em;
+  font-size:.875rem;
 }
 .paper-review-count {
   flex:none;
@@ -4964,7 +4972,7 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
 }
 
 /* ── Unified tactile press + spring rebound on action buttons ── */
-:is(.btn,.act-btn,.popup-close,.wide-close,.cal-nav button,.fab-manage,.exam-pen-btn,.del-btn,.rp-skip,.rp-restore,.exam-progress,#account-toggle,#calendar-more>summary,.schedule-time-trigger,#paper-exam-progress,.paper-review-link) {
+:is(button,.btn,#calendar-more>summary) {
   transition:transform var(--motion-release-dur) var(--motion-spring),
     background-color 150ms var(--motion-ease),
     border-color 150ms var(--motion-ease),
@@ -4973,7 +4981,7 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
     opacity 140ms var(--motion-ease),
     filter 120ms var(--motion-ease);
 }
-:is(.btn,.act-btn,.popup-close,.wide-close,.cal-nav button,.fab-manage,.exam-pen-btn,.del-btn,.rp-skip,.rp-restore,.exam-progress,#account-toggle,#calendar-more>summary,.schedule-time-trigger,#paper-exam-progress,.paper-review-link):active:not(:disabled) {
+:is(button,.btn,#calendar-more>summary):active:not(:disabled) {
   transform:translate3d(0,1px,0) scale(var(--press-scale-btn)) !important;
   filter:brightness(.96);
   transition-duration:var(--motion-press-dur);
@@ -5019,7 +5027,7 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
     background-color 150ms var(--motion-ease),
     box-shadow 150ms var(--motion-ease);
 }
-.past-answer-choices label:active {
+.past-answer-choices label:has(input:enabled):active {
   transform:translate3d(0,1px,0) scale(var(--press-scale-option));
   background:var(--segment-press);
   transition-duration:var(--motion-press-dur);
@@ -5036,8 +5044,8 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
   color:var(--accent-h);
 }
 .past-answer-choices label:has(:focus-visible) {
-  outline:2px dashed var(--ui-focus);
-  outline-offset:-2px;
+  outline:2px solid var(--ui-focus);outline-offset:-2px;
+  box-shadow:none;
 }
 
 /* ── Exam question map & mark contrast (light + dark) ── */
@@ -5164,9 +5172,9 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
 
 /* ── Accessibility: Reduced Transparency & Reduced Motion ── */
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
-  :is(#panel-cal .view-toggle,.account-theme,.study-mode-options) {
-    background:var(--sunken) !important;
-    box-shadow:inset 0 0 0 1px var(--border) !important;
+  :is(#panel-cal .view-toggle,.account-theme,.study-mode-options)::after {
+    background:var(--sunken);
+    box-shadow:inset 0 0 0 1px var(--border);
   }
   :is(#panel-cal .view-toggle,.account-theme,.study-mode-options)::before {
     background-image:none !important;
@@ -5178,10 +5186,10 @@ input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1;}
   :is(#panel-cal .view-toggle,.account-theme,.study-mode-options)::before {
     transition:none !important;
   }
-  :is(.btn,.act-btn,.popup-close,.wide-close,.cal-nav button,.fab-manage,.exam-pen-btn,.del-btn,.rp-skip,.rp-restore,.exam-progress,#account-toggle,#calendar-more>summary,.schedule-time-trigger,#paper-exam-progress,.paper-review-link,.wide-course-row,.course-card,.todo-card,.cal-cell,.memo-card,#paper-result-list button,.paper-exam-history button,.past-question-link,.eo-row,.ed-row,#panel-r .day-card.day-lesson,.past-answer-choices label) {
+  :is(button,.btn,#calendar-more>summary,.wide-course-row,.course-card,.todo-card,.cal-cell,.memo-card,#paper-result-list button,.paper-exam-history button,.past-question-link,.eo-row,.ed-row,#panel-r .day-card.day-lesson,.past-answer-choices label) {
     transition:none !important;
   }
-  :is(.btn,.act-btn,.popup-close,.wide-close,.cal-nav button,.fab-manage,.exam-pen-btn,.del-btn,.rp-skip,.rp-restore,.exam-progress,#account-toggle,#calendar-more>summary,.schedule-time-trigger,#paper-exam-progress,.paper-review-link,.wide-course-row,.course-card,.todo-card,.cal-cell,.memo-card,#paper-result-list button,.paper-exam-history button,.past-question-link,.eo-row,.ed-row,.past-answer-choices label):active:not(:disabled),
+  :is(button,.btn,#calendar-more>summary,.wide-course-row,.course-card,.todo-card,.cal-cell,.memo-card,#paper-result-list button,.paper-exam-history button,.past-question-link,.eo-row,.ed-row,.past-answer-choices label):active:not(:disabled),
   #panel-r .day-card.day-lesson:has(.day-lesson-details:active) {
     transform:none !important;
   }
@@ -5281,91 +5289,89 @@ function learningWriteError(error,phase,operationIndex,payload){
   const details={phase,...(operationIndex===undefined?{}:{operationIndex}),...(payload?inspectLearningWrite(payload):null)};
   return Object.assign(new Error('Learning write failed'),{code:error?.code||error?.name,learningWrite:details});
 }
-if(auth&&db){
-  window._fb={
-    learningInfo:Object.freeze({
-      build:'learning-sync-diagnostics-3',
-      project:firebaseConfig.projectId,
-      database:'(default)',
-      path:learningOperationsPath,
-    }),
-    signIn:smartSignIn,
-    signOut:()=>signOut(auth),
-    saveToCloud:(uid,data)=>setDoc(
+window._fb={
+  learningInfo:Object.freeze({
+    build:'learning-sync-diagnostics-3',
+    project:firebaseConfig.projectId,
+    database:'(default)',
+    path:learningOperationsPath,
+  }),
+  signIn:smartSignIn,
+  signOut:()=>signOut(auth),
+  saveToCloud:(uid,data)=>setDoc(
+    doc(db,'users',uid,'data','state'),
+    {...data,updatedAt:serverTimestamp()}
+  ).catch(e=>{console.error('[Firebase] saveToCloud error',e);throw e;}),
+  listenCloud:(uid,cb,failed)=>{
+    if(_unsubscribe)_unsubscribe();
+    _unsubscribe=onSnapshot(
       doc(db,'users',uid,'data','state'),
-      {...data,updatedAt:serverTimestamp()}
-    ).catch(e=>{console.error('[Firebase] saveToCloud error',e);throw e;}),
-    listenCloud:(uid,cb,failed)=>{
-      if(_unsubscribe)_unsubscribe();
-      _unsubscribe=onSnapshot(
-        doc(db,'users',uid,'data','state'),
-        snap=>{
-          if(snap.metadata.hasPendingWrites)return;   // 自己剛寫入的回聲，不需要重繪
-          cb(snap.exists()?snap.data():null);
-        },
-        e=>{console.error('[Firebase] snapshot error',e);failed?.();}
-      );
-    },
-    listenLearning:(uid,receive,failed)=>onSnapshot(learningOperations(uid),
-      {includeMetadataChanges:true},snapshot=>{
-        receive(snapshot.docs.filter(row=>!row.metadata.hasPendingWrites).map(row=>[row.id,decodeLearningRead(row.data())]),!snapshot.metadata.fromCache);
-      },failed),
-    writeLearning:async(uid,ops)=>{
-      const batch=writeBatch(db);
-      for(const [index,[id,op]] of ops.entries()){
-        const payload=encodeLearningWrite(op);
-        try{batch.set(doc(learningOperations(uid),id),payload);}
-        catch(error){throw learningWriteError(error,'batch.set',index,payload);}
-      }
-      try{await batch.commit();}
-      catch(error){throw learningWriteError(error,'batch.commit');}
-    },
-    submitLearningExam:async(uid,id,op)=>{
-      try{
-        return await runTransaction(db,async transaction=>{
-          const ref=doc(learningOperations(uid),id);
-          let recorded;
-          try{recorded=await transaction.get(ref);}
-          catch(error){throw learningWriteError(error,'transaction.get',0);}
-          if(recorded.exists())return decodeLearningRead(recorded.data());
-          const payload=encodeLearningWrite(op);
-          try{transaction.set(ref,payload);}
-          catch(error){throw learningWriteError(error,'transaction.set',0,payload);}
-          return op;
-        });
-      }catch(error){
-        if(error.learningWrite)throw error;
-        throw learningWriteError(error,'transaction.commit');
-      }
-    },
-    stopListen:()=>{if(_unsubscribe){_unsubscribe();_unsubscribe=null;}},
-  };
-  window._fbReady=true;
-  console.log('[Firebase] _fb exposed to window');
-
-  // 處理 redirect 登入回傳
-  getRedirectResult(auth).then(result=>{
-    if(result?.user)console.log('[Firebase] redirect result user:',result.user.email);
-  }).catch(e=>{
-    if(e.code!=='auth/no-auth-event')console.error('[Firebase] redirect result error',e);
-  });
-
-  onAuthStateChanged(auth,user=>{
-    console.log('[Firebase] auth state:',user?user.email:'null');
-    if(user){
-      window._fbUser=user;
-      window.onFirebaseLogin&&window.onFirebaseLogin(user);
-    }else{
-      window._fbUser=null;
-      window._fb.stopListen();
-      window.onFirebaseLogout&&window.onFirebaseLogout();
+      snap=>{
+        if(snap.metadata.hasPendingWrites)return;   // 自己剛寫入的回聲，不需要重繪
+        cb(snap.exists()?snap.data():null);
+      },
+      e=>{console.error('[Firebase] snapshot error',e);failed?.();}
+    );
+  },
+  listenLearning:(uid,receive,failed)=>onSnapshot(learningOperations(uid),
+    {includeMetadataChanges:true},snapshot=>{
+      receive(snapshot.docs.filter(row=>!row.metadata.hasPendingWrites).map(row=>[row.id,decodeLearningRead(row.data())]),!snapshot.metadata.fromCache);
+    },failed),
+  writeLearning:async(uid,ops)=>{
+    const batch=writeBatch(db);
+    for(const [index,[id,op]] of ops.entries()){
+      const payload=encodeLearningWrite(op);
+      try{batch.set(doc(learningOperations(uid),id),payload);}
+      catch(error){throw learningWriteError(error,'batch.set',index,payload);}
     }
-  });
-}
+    try{await batch.commit();}
+    catch(error){throw learningWriteError(error,'batch.commit');}
+  },
+  submitLearningExam:async(uid,id,op)=>{
+    try{
+      return await runTransaction(db,async transaction=>{
+        const ref=doc(learningOperations(uid),id);
+        let recorded;
+        try{recorded=await transaction.get(ref);}
+        catch(error){throw learningWriteError(error,'transaction.get',0);}
+        if(recorded.exists())return decodeLearningRead(recorded.data());
+        const payload=encodeLearningWrite(op);
+        try{transaction.set(ref,payload);}
+        catch(error){throw learningWriteError(error,'transaction.set',0,payload);}
+        return op;
+      });
+    }catch(error){
+      if(error.learningWrite)throw error;
+      throw learningWriteError(error,'transaction.commit');
+    }
+  },
+  stopListen:()=>{if(_unsubscribe){_unsubscribe();_unsubscribe=null;}},
+};
+window._fbReady=true;
+console.log('[Firebase] _fb exposed to window');
+
+// 處理 redirect 登入回傳
+getRedirectResult(auth).then(result=>{
+  if(result?.user)console.log('[Firebase] redirect result user:',result.user.email);
+}).catch(e=>{
+  if(e.code!=='auth/no-auth-event')console.error('[Firebase] redirect result error',e);
+});
+
+onAuthStateChanged(auth,user=>{
+  console.log('[Firebase] auth state:',user?user.email:'null');
+  if(user){
+    window._fbUser=user;
+    window.onFirebaseLogin&&window.onFirebaseLogin(user);
+  }else{
+    window._fbUser=null;
+    window._fb.stopListen();
+    window.onFirebaseLogout&&window.onFirebaseLogout();
+  }
+});
 </script>
 </head>
 <body data-wide-page="calendar">
-<script async src="./studyos-intro.js?v=3"></script>
+<script async src="./studyos-intro.js?v=6"></script>
 <script defer src="./studyos-review-pdf.js?v=1"></script>
 
 <div id="drag-ghost">
@@ -5431,8 +5437,10 @@ if(auth&&db){
             </div><div class="sync-status"><span id="account-sync-dot" class="sync-dot offline"></span><span id="account-sync-label" role="status">本機</span></div></div>
             <div role="group" aria-labelledby="account-backup-title">
               <p class="account-backup-title" id="account-backup-title">資料備份</p>
-              <button type="button" class="btn" id="account-export">匯出備份</button>
-              <button type="button" class="btn" id="account-import">匯入備份</button>
+              <div class="control-rows">
+                <button type="button" class="btn" id="account-export">匯出備份</button>
+                <button type="button" class="btn" id="account-import">匯入備份</button>
+              </div>
             </div>
             <button type="button" class="btn" id="account-settings">同步設定</button>
             <button type="button" class="btn" id="account-login">Google 登入同步</button>
@@ -5464,10 +5472,10 @@ if(auth&&db){
 
     <section class="wide-only" id="wide-courses" hidden inert aria-labelledby="wide-courses-title">
       <div class="wide-course-head">
-        <h2 id="wide-courses-title">我的課程</h2>
+        <h2 id="wide-courses-title" tabindex="-1">我的課程</h2>
         <div class="wide-tools">
           <button type="button" class="btn btn-sand" id="wide-makeup-open" aria-haspopup="dialog">補課清單</button>
-          <button type="button" class="btn btn-primary" id="wide-add-open" aria-haspopup="dialog">＋新增課程</button>
+          <button type="button" class="btn btn-primary" id="wide-add-open" aria-haspopup="dialog" hidden>＋新增課程</button>
         </div>
       </div>
       <ul class="wide-course-list" id="wide-course-list"></ul>
@@ -5478,7 +5486,7 @@ if(auth&&db){
     </section>
 
     <aside class="panel panel-l" id="panel-l">
-      <div class="mobile-page-intro course-summary-intro"><div class="phone-courses-head"><h2>我的課程</h2><button type="button" class="btn btn-sand phone-only" id="phone-course-open" aria-label="新增課程或快速輸入" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button></div><p id="course-summary"></p></div>
+      <div class="mobile-page-intro course-summary-intro"><div class="phone-courses-head"><h2 id="phone-courses-title" tabindex="-1">我的課程</h2><button type="button" class="btn btn-sand phone-only" id="phone-course-open" aria-label="新增課程或快速輸入" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button></div><p id="course-summary"></p></div>
       <div class="tablet-course-heading">
         <h2>我的課程</h2>
         <button type="button" class="btn btn-sand" id="tablet-course-close" onclick="closeTabletPanel()">關閉</button>
@@ -5516,7 +5524,7 @@ if(auth&&db){
       <form class="section course-planning-form fold-card" id="new-course-form" novalidate onsubmit="addCourse(event)">
         <button type="button" class="fold-head" aria-expanded="false" aria-controls="fold-add" onclick="toggleFold(this)"><span class="section-label">新增課程</span><span class="fold-chev" aria-hidden="true"></span></button>
         <div class="fold-body" id="fold-add">
-        <div class="form-group"><input type="text" id="inp-name" aria-label="科目名稱" placeholder="科目名稱（例：化學）" required/></div>
+        <div class="form-group"><textarea data-elastic-field rows="1" id="inp-name" aria-label="科目名稱" placeholder="科目名稱（例：化學）" enterkeyhint="next" required></textarea></div>
         <div class="form-group">
           <input type="number" id="inp-total" aria-label="總堂數" aria-describedby="course-number-message" placeholder="總堂數" min="1" step="1" required/>
         </div>
@@ -5553,11 +5561,17 @@ if(auth&&db){
         </div>
         <div class="form-group">
           <label class="form-label" for="rep-start">排課開始日期</label>
-          <input type="date" id="rep-start" required/>
+          <div class="date-field">
+            <input type="date" id="rep-start" required/>
+            <svg class="date-field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/></svg>
+          </div>
         </div>
         <div class="form-group">
           <label class="form-label" for="rep-end">排課結束日期（必填）</label>
-          <input type="date" id="rep-end" required/>
+          <div class="date-field">
+            <input type="date" id="rep-end" required/>
+            <svg class="date-field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/></svg>
+          </div>
         </div>
         <p class="course-plan-message" id="repeat-prefill-note" role="status"></p>
         <div class="dialog-actions"><button type="submit" id="rep-submit" class="btn btn-sand" aria-haspopup="dialog">預覽排課</button></div>
@@ -5591,14 +5605,14 @@ if(auth&&db){
         <button type="button" class="btn phone-only" id="phone-schedule-open" aria-label="安排課程" onclick="openCalendarSchedule(event)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
       </div>
       <div class="wide-cal-tools phone-cal-summary">
-        <div class="wide-week">
+        <div id="wide-week" class="wide-week" hidden>
           <span><span id="wide-week-label">本週進度</span> · <b id="wide-week-count"></b></span>
           <span id="wide-week-track" role="progressbar" aria-label="本週課堂完成進度" aria-valuenow="0"><span id="wide-week-fill"></span></span>
         </div>
         <div class="wide-tools calendar-add-tools">
           <button type="button" class="btn btn-primary" id="wide-calendar-add" aria-label="新增或安排課程" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
         </div>
-        <div class="phone-week">
+        <div id="phone-week" class="phone-week" hidden>
           <span><span id="phone-week-label">本週進度</span> · <b id="phone-week-count"></b></span>
           <progress id="phone-week-progress" max="100" value="0" aria-label="本週課堂完成進度"></progress>
         </div>
@@ -5616,11 +5630,11 @@ if(auth&&db){
             <select id="cal-course-filter" aria-label="篩選科目"><option value="">全部課程</option></select>
           </div>
         </div>
-            <div class="calendar-more-wide-actions">
+            <div class="calendar-more-wide-actions control-rows">
           <button type="button" class="btn btn-sand" id="wide-exam-open" aria-haspopup="dialog" aria-controls="wide-exam-dialog">考試總覽</button>
           <button type="button" class="btn btn-sand" id="wide-drag-toggle" aria-controls="wide-drag" aria-expanded="false">待排課堂</button>
             </div>
-        <details class="week-progress" id="week-progress">
+        <details class="week-progress" id="week-progress" hidden>
           <summary id="week-progress-summary">
             <span class="week-progress-heading"><strong id="week-progress-label">本週進度</strong><span class="week-progress-range" id="week-progress-range"></span></span>
             <span class="week-progress-metric"><span>完成／已排</span><b id="week-progress-count"></b></span>
@@ -5664,14 +5678,10 @@ if(auth&&db){
         <h2 id="day-label">選擇日期</h2>
         <button type="button" class="btn popup-close" aria-label="關閉日期詳情" id="day-panel-close" onclick="closeDayPanel()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
       </div>
-      <div id="today-lesson-progress" hidden>
-        <p id="today-lesson-progress-text" role="status"></p>
-        <progress id="today-lesson-progress-bar" aria-label="今日課堂進度"></progress>
-      </div>
       <div class="day-schedule-entry">
         <p id="day-calendar-filter" role="status" hidden></p>
         <button type="button" class="btn btn-sand" id="global-search-day-return" hidden>返回搜尋</button>
-        <button type="button" class="btn btn-primary" id="day-schedule-open" onclick="openDaySchedule()" aria-haspopup="dialog" aria-controls="phone-course-dialog">＋安排課程</button>
+        <button type="button" class="btn btn-primary" id="day-schedule-open" onclick="openDaySchedule()" aria-haspopup="dialog" aria-controls="phone-course-dialog">安排課程</button>
         <button type="button" class="btn btn-sand" id="today-makeup-open" aria-haspopup="dialog" aria-controls="makeup-dialog" hidden></button>
 
       </div>
@@ -5691,7 +5701,8 @@ if(auth&&db){
 </template>
 <dialog id="global-search-dialog" class="local-dialog" aria-labelledby="global-search-title">
   <div class="makeup-head"><h2 id="global-search-title">全站搜尋</h2><button type="button" class="btn popup-close" id="global-search-close" aria-label="關閉搜尋"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
-  <label class="study-field"><span>搜尋課堂、知識庫與考古題</span><input id="global-search-query" type="search" placeholder="例如：中國醫 115" autocomplete="off" aria-controls="global-search-results"></label>
+  <label class="study-field"><span>搜尋課堂、知識庫與考古題</span><input id="global-search-query" type="search" autocomplete="off" aria-controls="global-search-results" aria-describedby="global-search-example"></label>
+  <p id="global-search-example" class="study-meta">例如：生物、第 6 堂、中國醫</p>
   <p id="global-search-status" class="study-meta" role="status"></p>
   <div id="global-search-results"></div>
 </dialog>
@@ -5699,7 +5710,7 @@ if(auth&&db){
   <div class="makeup-head"><h2 id="review-plan-title">安排複習</h2><button type="button" class="btn popup-close" id="review-plan-close" aria-label="關閉複習設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
   <p id="review-plan-source" class="study-meta"></p>
   <form id="review-plan-form">
-    <div class="study-actions review-plan-presets" role="group" aria-label="複習日期快捷選擇">
+    <div class="study-actions study-mode-options review-plan-presets" role="group" aria-label="複習日期快捷選擇">
       <button type="button" class="btn btn-sand" data-review-offset="1" aria-pressed="false">明天</button>
       <button type="button" class="btn btn-sand" data-review-offset="3" aria-pressed="false">3 天後</button>
       <button type="button" class="btn btn-sand" data-review-offset="7" aria-pressed="false">7 天後</button>
@@ -5732,7 +5743,7 @@ if(auth&&db){
       <div id="day-edit-conflicts" class="schedule-conflicts" aria-live="polite"></div>
       <label class="day-edit-field study-field" for="day-edit-content">
         <span>上課內容（選填）</span>
-        <textarea id="day-edit-content" rows="4"></textarea>
+        <textarea data-elastic-field id="day-edit-content" rows="1"></textarea>
       </label>
       <fieldset class="day-edit-field" id="day-edit-study-link">
         <legend>對應章節（選填）</legend>
@@ -5791,15 +5802,16 @@ if(auth&&db){
     <button type="button" class="btn btn-primary" id="phone-manual-open">新增課程</button>
   </div>
   <div id="calendar-schedule-panel" hidden>
+    <p id="schedule-empty-message" role="status" hidden></p>
     <form id="day-schedule-form" onsubmit="submitDaySchedule(event)">
       <p id="day-schedule-message" role="status"></p>
       <label for="day-schedule-course">科目</label>
       <select id="day-schedule-course" required></select>
       <p id="day-schedule-number" role="status"></p>
       <label class="form-label" for="day-schedule-date">日期</label>
-      <div class="day-schedule-date-field">
+      <div class="date-field">
         <input type="date" id="day-schedule-date" required>
-        <svg class="day-schedule-date-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/></svg>
+        <svg class="date-field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/></svg>
       </div>
       <div id="day-time-slot"></div>
       <div id="day-schedule-conflicts" class="schedule-conflicts" aria-live="polite"></div>
@@ -5810,6 +5822,7 @@ if(auth&&db){
       <details id="day-repeat-conflicts" class="schedule-conflicts" hidden><summary></summary><ul></ul></details>
     </details>
     <div class="dialog-actions schedule-secondary">
+      <button type="button" class="btn btn-primary" id="schedule-courses-open" hidden>前往我的課程</button>
       <button type="button" class="btn btn-sand" id="schedule-manual-open">新增課程</button>
       <button type="button" class="btn btn-sand" id="schedule-quick-open">快速輸入</button>
     </div>
@@ -5933,7 +5946,7 @@ if(auth&&db){
   <div class="dialog-actions"><button type="button" class="btn btn-sand" id="memo-add">＋新增事項</button></div>
   <form id="memo-item-form" hidden>
     <label for="memo-item-input" id="memo-item-label"></label>
-    <textarea id="memo-item-input" rows="2" aria-describedby="memo-item-message"></textarea>
+    <textarea data-elastic-field id="memo-item-input" rows="1" aria-describedby="memo-item-message"></textarea>
     <p id="memo-item-message" role="alert"></p>
     <div class="memo-form-actions dialog-actions">
       <button type="button" class="btn btn-sand" id="memo-item-cancel">取消</button>
@@ -6050,7 +6063,7 @@ if(auth&&db){
   <button class="bn-btn" id="bn-day" onclick="mobileTab('day')">
     <span class="bn-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><path d="m8.3 12.3 2.6 2.6 4.8-5.3"/></svg></span><span class="bn-label">今日</span>
   </button>
-  <button class="bn-btn" id="bn-study" onclick="mobileTab('study')">
+  <button class="bn-btn" id="bn-study" onclick="openStudyHome()">
     <span class="bn-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="4" width="13" height="15" rx="2"/><path d="M4 8v11a3 3 0 0 0 3 3h9m-5-13h5m-5 4h5"/></svg></span><span class="bn-label">學習室</span>
   </button>
 </nav>
@@ -6958,7 +6971,7 @@ function editCourse(id){
     {label:'取消',action:closeModal}
   ],null,null,
   '<div class="form-group"><label class="form-label" for="edit-name">科目名稱</label>'+
-  '<input type="text" id="edit-name" value="'+esc(subject.name)+'"></div>'+
+  '<textarea data-elastic-field rows="1" id="edit-name">'+esc(subject.name)+'</textarea></div>'+
   '<div class="course-edit-values">'+
     '<div><label class="form-label" for="edit-start">起始編號</label>'+
       '<input type="number" id="edit-start" value="'+esc(subject.lessonStart??1)+'" min="1" step="1" aria-describedby="edit-start-error edit-course-range">'+
@@ -8136,13 +8149,13 @@ function renderWideCourses(){
     const focused=wideCourses.contains(document.activeElement)&&document.activeElement.dataset.wideCourse;
     wideCourses.innerHTML=rows;
     if(focused)focusWideCourse(focused);
-  }else if(!rows && !wideCourses.querySelector('.wide-course-empty')){
-    wideCourses.innerHTML='<li class="wide-course-empty">尚未新增課程</li>';
+  }else if(!rows && !$id('wide-first-course')){
+    wideCourses.innerHTML='<li class="course-list-empty"><button type="button" class="btn btn-primary" id="wide-first-course" aria-haspopup="dialog">新增第一門課程</button></li>';
   }
 }
 function focusWideCourse(id){
   const row=[...wideCourses.querySelectorAll('[data-wide-course]')].find(button=>button.dataset.wideCourse===id);
-  (row||$id('wide-add-open')).focus({preventScroll:true});
+  (row||$id('wide-first-course')||$id('wide-add-open')).focus({preventScroll:true});
 }
 function openWideCourse(id,mode='course'){
   const c=course(id);
@@ -8177,6 +8190,7 @@ bindWideDialog(wideCourse,dismissWideCourse);
 wideCourses.addEventListener('click',event=>{
   const row=event.target.closest('[data-wide-course]');
   if(row)openWideCourse(row.dataset.wideCourse);
+  else if(event.target.closest('#wide-first-course'))openWideCourse(null,'add');
 });
 $id('wide-course-close').addEventListener('click',closeWideCourse);
 $id('wide-memo-open').addEventListener('click',event=>openMemoModal(wideCourseId,event.currentTarget));
@@ -8216,8 +8230,19 @@ $id('wide-drag-toggle').addEventListener('click',()=>{
   setDragShelf(open);
   if(open)$id('wide-drag-close').focus({preventScroll:true});
 });
+function openStudyHome(){
+  const room=$id('study-room');
+  if(!room.hidden)room.dispatchEvent(new Event('study-review-pause'));
+  if(isMobile())mobileTab('study');
+  else setWidePage('study');
+  studyRoom.openHome();
+}
 for(const button of document.querySelectorAll('[data-wide-page-button]')){
-  button.addEventListener('click',()=>setWidePage(button.dataset.widePageButton));
+  button.addEventListener('click',()=>{
+    const page=button.dataset.widePageButton;
+    if(page==='study')openStudyHome();
+    else setWidePage(page);
+  });
 }
 
 function closeAccountPanel(restoreFocus=false){
@@ -8455,7 +8480,9 @@ function syncFolds(){
 function renderCourseSummary(){
   const el=document.getElementById('course-summary');if(!el)return;
   const n=S.courses.length,rem=S.courses.reduce((t,c)=>t+remaining(c),0);
-  el.textContent=n?`${n} 門課${rem>=1?` · 尚有 ${rem} 堂未安排`:''}`:'還沒有課程，請先新增第一門';
+  el.textContent=n?`${n} 門課${rem>=1?` · 尚有 ${rem} 堂未安排`:''}`:'';
+  $id('phone-course-open').hidden=!n;
+  $id('wide-add-open').hidden=!n;
 }
 function renderCourses(){
   renderCourseSummary();
@@ -8470,7 +8497,10 @@ function renderCourses(){
     if(!selected){closeWideCourse();return;}
     $id('wide-course-title').textContent=selected.name;
   }
-  if(!S.courses.length){el.innerHTML='<div class="muted">尚未新增課程</div>';return;}
+  if(!S.courses.length){
+    if(!$id('phone-first-course'))el.innerHTML='<div class="course-list-empty"><button type="button" class="btn btn-primary" id="phone-first-course" aria-haspopup="dialog">新增第一門課程</button></div>';
+    return;
+  }
   const show=isMobile()?(S.courseListExpanded?S.courses:S.courses.slice(0,COURSE_PREVIEW)):(selected?[selected]:[]);
   const focusedExamId=document.activeElement?.dataset.examProgress;
 
@@ -8863,12 +8893,18 @@ function renderWeekProgress(localToday){
   for(const id of ['wide-week-label','phone-week-label','week-progress-label'])$id(id).textContent=label;
   for(const id of ['wide-week-track','phone-week-progress'])$id(id).setAttribute('aria-label',label+'（課堂）');
   const percentage=scheduled?Math.round(completed/scheduled*100):0;
-  $id('wide-week-count').textContent=completed+'／'+scheduled+' 堂';
+  const count=scheduled?completed+'／'+scheduled+' 堂':'';
+  for(const id of ['wide-week','phone-week']){
+    $id(id+'-count').textContent=count;
+    $id(id).hidden=!scheduled;
+  }
   $id('wide-week-track').setAttribute('aria-valuenow',percentage);
-  $id('wide-week-track').setAttribute('aria-valuetext',completed+'／'+scheduled+' 堂');
+  $id('wide-week-track').setAttribute('aria-valuetext',count);
   $id('wide-week-fill').style.width=percentage+'%';
-  $id('phone-week-count').textContent=completed+'／'+scheduled+' 堂';
   $id('phone-week-progress').value=percentage;
+  const weekDetails=$id('week-progress');
+  if(!scheduled&&weekDetails.contains(document.activeElement))focusCalendarMore();
+  weekDetails.hidden=!scheduled;
   if(!isMobile())return;
   const pending=entries.filter(({lesson})=>!lesson.done).map(({date,lesson})=>({
     date,time:lessonTimeLabel(lesson),name:course(lesson.courseId)?.name||'未知課程',late:date<localToday,
@@ -8877,7 +8913,7 @@ function renderWeekProgress(localToday){
   pending.sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'24:00').localeCompare(b.time||'24:00'));
   document.getElementById('week-progress-range').textContent=
     dateLabel(start,true)+'–'+dateLabel(end,start.slice(0,4)!==end.slice(0,4));
-  document.getElementById('week-progress-count').textContent=completed+'／'+scheduled+' 堂';
+  $id('week-progress-count').textContent=count;
   document.getElementById('week-progress-overdue').textContent=overdue+' 堂';
   document.getElementById('week-progress-overdue-label').classList.toggle('is-overdue',overdue>0);
   const empty=document.getElementById('week-progress-empty');
@@ -9433,11 +9469,20 @@ function syncScheduleFields(){
   if(dayScheduleDate)renderScheduleConflicts();
 }
 for(const id of ['day-schedule-course','day-schedule-date'])$id(id).addEventListener('change',syncScheduleFields);
-$id('day-schedule-date').addEventListener('click',event=>{
-  try{event.currentTarget.showPicker?.();}catch{/* The native date control still handles taps. */}
-});
+for(const dateInput of document.querySelectorAll('.date-field>input[type=date]')){
+  dateInput.addEventListener('click',event=>{
+    try{event.currentTarget.showPicker?.();}catch{/* The native date control still handles taps. */}
+  });
+}
+function scheduleEntryFocus(){
+  if(!$id('day-schedule-form').hidden)return $id('day-schedule-course');
+  const coursesButton=$id('schedule-courses-open');
+  return coursesButton.hidden?$id('schedule-manual-open'):coursesButton;
+}
 function refreshDayScheduleCourses(){
-  const select=document.getElementById('day-schedule-course');
+  const select=$id('day-schedule-course');
+  const focused=document.activeElement;
+  const panel=$id('calendar-schedule-panel');
   const previous=repeatHost===phoneCourseDialog?repeatPreview.courseId:select.value;
   select.replaceChildren();
   const pending=S.courses.filter(c=>remaining(c)>0);
@@ -9447,16 +9492,38 @@ function refreshDayScheduleCourses(){
     select.appendChild(option);
   });
   if(pending.some(c=>c.id===previous))select.value=previous;
-  select.disabled=!pending.length;
-  document.getElementById('day-schedule-confirm').disabled=!pending.length;
-  $id('day-schedule-message').textContent=pending.length?'':(S.courses.length?'所有課程都已排滿，目前沒有可安排的課堂。':'目前沒有可安排的課程。');
-  $id('day-repeat-details').hidden=!pending.length;
+  const hasPending=pending.length>0;
+  const noCourses=!S.courses.length;
+  const emptyMessage=$id('schedule-empty-message');
+  select.disabled=!hasPending;
+  $id('day-schedule-confirm').disabled=!hasPending;
+  $id('day-schedule-form').hidden=!hasPending;
+  $id('day-schedule-message').textContent='';
+  $id('day-repeat-details').hidden=!hasPending;
+  emptyMessage.hidden=hasPending;
+  emptyMessage.textContent=hasPending?'':noCourses?'先新增一門課程，就能安排到行事曆。':
+    '所有課堂都已排入行事曆，目前沒有可安排的堂次。';
+  $id('schedule-courses-open').hidden=hasPending||noCourses;
+  $id('schedule-manual-open').classList.toggle('btn-primary',noCourses);
+  $id('schedule-manual-open').classList.toggle('btn-sand',!noCourses);
+  $id('schedule-quick-open').hidden=!hasPending&&!noCourses;
   syncScheduleFields();
+  if(!panel.hidden&&panel.contains(focused)&&focused.closest('[hidden]')){
+    scheduleEntryFocus().focus({preventScroll:true});
+  }
+}
+function dayScheduleMode(date){
+  if(!S.courses.length)return 'manual';
+  if(date&&!S.calendar[date]?.length&&!S.courses.some(c=>remaining(c)>0))return 'courses';
+  return 'schedule';
 }
 function openDaySchedule(){
-  beginCalendarSchedule(dayPanelDate()||localDateKey(),$id('day-schedule-open'),wideDay.open);
+  const date=dayPanelDate()||localDateKey();
+  const mode=dayScheduleMode(date);
+  if(mode==='courses'){openCoursesPage();return;}
+  beginCalendarSchedule(date,$id('day-schedule-open'),wideDay.open,mode);
 }
-function beginCalendarSchedule(date,opener,fromDay){
+function beginCalendarSchedule(date,opener,fromDay,mode='schedule'){
   if(dayScheduleDate)return;
   cancelCalendarSchedule();
   dayScheduleDate=date;
@@ -9478,7 +9545,7 @@ function beginCalendarSchedule(date,opener,fromDay){
   resetDayScheduleTime();
   renderConflictChoice('day-schedule-conflicts',date,{},[],'');
   refreshDayScheduleCourses();
-  openPhoneCourse('schedule');
+  openPhoneCourse(mode);
 }
 function finishCalendarSchedule(date){
   const onToday=isTodayPage();
@@ -10272,7 +10339,15 @@ function renderDayPanel(){
   const date=dayPanelDate(),onToday=isTodayPage();
   $id('global-search-day-return').hidden=onToday||!globalSearch?.fromLessonDate(date);
   $id('panel-r').dataset.dayContext=onToday?'today':'calendar';
-  $id('today-lesson-progress').hidden=!onToday||!date;
+  const schedule=$id('day-schedule-open'),mode=dayScheduleMode(date||localDateKey());
+  schedule.textContent={manual:'新增課程',schedule:'安排課程',courses:'前往我的課程'}[mode];
+  if(mode==='courses'){
+    schedule.removeAttribute('aria-haspopup');
+    schedule.removeAttribute('aria-controls');
+  }else{
+    schedule.setAttribute('aria-haspopup','dialog');
+    schedule.setAttribute('aria-controls','phone-course-dialog');
+  }
   syncTodayMakeupEntry();
   if(!date){
     label.textContent='選擇日期';
@@ -10284,14 +10359,6 @@ function renderDayPanel(){
       <section class="day-panel-section day-panel-notes">
         <h3 class="day-panel-title">提醒事項</h3>
         <p class="memo-empty">請選擇日期查看當天課程的備忘錄。</p>
-      </section>
-      <section class="day-panel-section day-panel-meta">
-        <h3 class="day-panel-title">完成狀態</h3>
-        <div class="day-panel-stats">
-          <div class="day-today-stat"><div class="dts-val">0</div><div class="dts-lbl">課堂</div></div>
-          <div class="day-today-stat"><div class="dts-val day-completed-count">0</div><div class="dts-lbl">完成</div></div>
-          <div class="day-today-stat"><div class="dts-val day-progress-count">0%</div><div class="dts-lbl">進度</div></div>
-        </div>
       </section>
     </div>`;
     return;
@@ -10307,16 +10374,6 @@ function renderDayPanel(){
   const allEvts=S.calendar[date]||[];
   const dayTotal=allEvts.length;
   const dayDone=allEvts.filter(e=>e.done).length;
-  const dayRate=dayTotal>0?Math.round(dayDone/dayTotal*100):0;
-  if(onToday){
-    const text=$id('today-lesson-progress-text'),bar=$id('today-lesson-progress-bar');
-    const label=dayTotal?'已完成 '+dayDone+'／'+dayTotal+' 堂':'今日未排課';
-    if(text.textContent!==label)text.textContent=label;
-    bar.hidden=!dayTotal;
-    bar.max=dayTotal||1;
-    bar.value=dayDone;
-  }
-
   const pending=[];
   const completed=[];
   const subjects=new Map(allEvts.map(lesson=>[lesson.courseId,course(lesson.courseId)]).filter(([,subject])=>subject));
@@ -10329,7 +10386,6 @@ function renderDayPanel(){
   const weekly=$id('today-weekly-review');
   if(weekly)weeklyReviewExpanded=weekly.open;
   el.dataset.renderedDate=date;
-  const status=pending.length?'':`<p class="day-list-status">${completed.length?'當天課程已全部完成。':onToday?'今天還沒有課堂。':'這天還沒有課堂。'}</p>`;
   const doneSection=completed.length?`<details class="day-completed" ${keepExpanded?'open':''}>
     <summary>已完成（${completed.length}）</summary>
     <div class="day-lesson-list day-completed-list">${completed.join('')}</div>
@@ -10339,7 +10395,11 @@ function renderDayPanel(){
   el.innerHTML=`  <div class="day-panel-shell">
     <section class="day-panel-section day-panel-main">
       <h3 class="day-panel-title">${onToday?'今日課程':'當日課程'}</h3>
-      <div class="day-course-list day-lesson-list">${status}${pending.join('')}</div>${doneSection}
+      ${dayTotal?`<div class="lesson-progress">
+        <p class="lesson-progress-caption" role="status">已完成 ${dayDone}／${dayTotal} 堂</p>
+        <progress class="lesson-progress-bar" aria-label="${onToday?'今日':'當日'}課堂進度" max="${dayTotal}" value="${dayDone}"></progress>
+      </div>`:`<p class="lesson-progress-caption">${onToday?'今天還沒有課堂。':'這天還沒有課堂。'}</p>`}
+      ${pending.length?`<div class="day-course-list day-lesson-list">${pending.join('')}</div>`:''}${doneSection}
       <div id="day-planned-reviews"></div>
     </section>${onToday?`<section id="today-tasks-slot" class="day-panel-section" aria-labelledby="today-tasks-title"><h3 class="day-panel-title" id="today-tasks-title">任務清單</h3></section>
     <div class="today-review-column">
@@ -10355,14 +10415,6 @@ function renderDayPanel(){
       <h3 class="day-panel-title">提醒事項</h3>
       <div id="day-course-memos"></div>
     </section>
-    ${onToday?'':`<section class="day-panel-section day-panel-meta">
-      <h3 class="day-panel-title">完成狀態</h3>
-      <div class="day-panel-stats">
-        <div class="day-today-stat"><div class="dts-val">${dayTotal}</div><div class="dts-lbl">課堂</div></div>
-        <div class="day-today-stat"><div class="dts-val day-completed-count">${dayDone}</div><div class="dts-lbl">完成</div></div>
-        <div class="day-today-stat"><div class="dts-val day-progress-count">${dayRate}%</div><div class="dts-lbl">進度</div></div>
-      </div>
-    </section>`}
   </div>`;
   renderDayMemo();
   refreshDayReviewPlans();
@@ -10793,7 +10845,8 @@ function closePhoneCourse({restoreFocus=true,returnDay=true}={}){
     else openDayPanel();
   }
   if(restoreFocus){
-    const fallback=$id(wasSchedule?(isMobile()?'phone-schedule-open':'wide-calendar-add'):'phone-course-open');
+    const fallback=wasSchedule?$id(isMobile()?'phone-schedule-open':'wide-calendar-add'):
+      $id('phone-first-course')||$id('phone-course-open');
     const opener=courseDialogOpener?.getClientRects().length?courseDialogOpener:fallback;
     opener?.focus({preventScroll:true});
   }
@@ -10813,15 +10866,35 @@ function openPhoneCourse(mode,id=''){
   }
   if(!phoneCourseDialog.open)showAppDialog(phoneCourseDialog,dismissPhoneCourse);
   phoneCourseDialog.scrollTop=0;
-  $id({menu:'phone-manual-open',manual:'inp-name',quick:'quick-input',repeat:'rep-course',
-    schedule:$id('day-schedule-course').disabled?'schedule-manual-open':'day-schedule-course'}[mode]).focus();
+  const focusTarget=mode==='schedule'?scheduleEntryFocus():
+    $id({menu:'phone-manual-open',manual:'inp-name',quick:'quick-input',repeat:'rep-course'}[mode]);
+  focusTarget.focus();
 }
 bindWideDialog(phoneCourseDialog,dismissPhoneCourse);
 phoneCourseDialog.querySelector('[data-local-close]').addEventListener('click',closePhoneCourse);
 for(const [id,mode] of [['phone-course-open','menu'],['phone-manual-open','manual'],['phone-quick-open','quick'],['phone-existing-repeat','repeat']]){
   $id(id).addEventListener('click',()=>openPhoneCourse(mode));
 }
+$id('course-list').addEventListener('click',event=>{
+  const opener=event.target.closest('#phone-first-course');
+  if(!opener)return;
+  courseDialogOpener=opener;
+  openPhoneCourse('manual');
+});
 $id('wide-calendar-add').addEventListener('click',openCalendarSchedule);
+function openCoursesPage(){
+  if(isMobile()){
+    mobileTab('course');
+    $id('phone-courses-title').focus();
+  }else{
+    setWidePage('courses');
+    $id('wide-courses-title').focus();
+  }
+}
+$id('schedule-courses-open').addEventListener('click',()=>{
+  closePhoneCourse({restoreFocus:false,returnDay:false});
+  openCoursesPage();
+});
 for(const [id,mode] of [['schedule-manual-open','manual'],['schedule-quick-open','quick'],['schedule-back','schedule']]){
   $id(id).addEventListener('click',()=>openPhoneCourse(mode));
 }
@@ -10933,7 +11006,7 @@ function init(){
 
   for(const [field,next] of [['inp-name','inp-total'],['inp-total','inp-ls'],['inp-ls','inp-exam']]){
     document.getElementById(field).addEventListener('keydown',event=>{
-      if(event.key==='Enter'&&!event.isComposing){
+      if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229){
         event.preventDefault();
         document.getElementById(next).focus();
       }
@@ -10954,45 +11027,107 @@ function init(){
   mountWideLayout();
   refreshWeekProgressClock();
   checkIOSInstall();
-  mountTouchNavPills();
 
 }
 
-const touchNavPills=new Map();
-function mountTouchNavPills() {
-  const bottomNav=document.querySelector('.bottom-nav');
-  const topNav=document.querySelector('.wide-tabs');
-  if(bottomNav&&!touchNavPills.has(bottomNav))touchNavPills.set(bottomNav,mountTouchNavPill(bottomNav));
-  if(topNav&&!touchNavPills.has(topNav))touchNavPills.set(topNav,mountTouchNavPill(topNav));
+const PILL_TAP_DURATION=350;
+const pillRailPulse='--pill-rail-pulse';
+
+function beginPillTap(group,position,lift){
+  return {
+    start:performance.now(),from:position.slice(),lift,
+    rail:Number(group.style.getPropertyValue(pillRailPulse))
+  };
 }
 
-function mountTouchNavPill(group) {
+function samplePillTap(group,tap,target,now){
+  const progress=Math.max(0,(now-tap.start)/PILL_TAP_DURATION);
+  if(progress>=1)return null;
+  const tail=(1-progress)**3;
+  // Apply the same damped response to every travel distance. Taper the
+  // residual motion to zero at the deadline, including the glass and rail.
+  const spring=1-(1-progress**2)*Math.exp(-8*progress)*
+    (Math.cos(6.4*progress)+1.25*Math.sin(6.4*progress));
+  const lift=tap.from[5]*tail+tap.lift*8*progress*tail*(1-Math.min(tap.from[5],1));
+  const rail=(tap.rail+1.7*Math.sin(2*Math.PI*progress))*tail;
+  group.style.setProperty(pillRailPulse,rail);
+  const bounds=target.slice(0,4).map((value,index)=>tap.from[index]+(value-tap.from[index])*spring);
+  if(group.dataset.pillKey==='study-home'){
+    // Keep the leading edge elastic within the rail. The sampled bounds
+    // also become the starting geometry when this motion is interrupted.
+    const travel=target[0]-tap.from[0];
+    const envelope=16*progress**2*(1-progress)**2;
+    const stretch=Math.min(28,Math.abs(travel)*.36,target[2]*.18)*envelope;
+    const leftRoom=Math.max(0,bounds[0]-2);
+    const rightRoom=Math.max(0,group.clientWidth-bounds[0]-bounds[2]-2);
+    const forward=Math.min(stretch*.72,travel<0?leftRoom:rightRoom);
+    const backward=Math.min(stretch-forward,travel<0?rightRoom:leftRoom);
+    bounds[0]-=travel<0?forward:backward;
+    bounds[2]+=forward+backward;
+  }
+  return [...bounds,tap.from[4]*tail,lift];
+}
+
+const pillGroupSelector='.bottom-nav,.wide-tabs,#panel-cal .view-toggle,.account-theme,.study-mode-options';
+const pillOptionSelector='button,label:has(input[type=radio])';
+const pillSelectedSelector='[aria-current=page],[aria-pressed=true],label:has(input:checked)';
+function pillOptions(group){
+  return [...group.children].filter(option=>option.matches(pillOptionSelector));
+}
+function selectedPillOption(group){
+  return pillOptions(group).find(option=>option.matches(pillSelectedSelector));
+}
+function measurePillOption(group,option){
+  if(option.offsetParent===group)return [option.offsetLeft,option.offsetTop,option.offsetWidth,option.offsetHeight];
+  // Use CSS pixels even when an opening popover visually scales the group.
+  const frame=group.getBoundingClientRect(),rect=option.getBoundingClientRect();
+  const sx=frame.width/group.offsetWidth||1,sy=frame.height/group.offsetHeight||1;
+  return [(rect.left-frame.left)/sx-group.clientLeft+group.scrollLeft,
+    (rect.top-frame.top)/sy-group.clientTop+group.scrollTop,rect.width/sx,rect.height/sy]
+    .map(value=>Math.round(value*10)/10);
+}
+
+function createPillInteraction(group) {
   const isBottomNav=group.classList.contains('bottom-nav');
+  const isNav=group.matches('.wide-tabs,.bottom-nav');
+  const tapLift=isBottomNav?.40:isNav?.67:group.dataset.pillKey==='study-home'?.59:.40;
+  const strength=isNav?1:.55;
   const reducedMotion=matchMedia('(prefers-reduced-motion:reduce)');
-  const tabs=[...group.querySelectorAll(':scope > button')];
-  const active=()=>tabs.find(tab=>tab.getAttribute('aria-current')==='page');
-  const properties=['--nav-drag-x','--nav-drag-y','--nav-drag-width','--nav-drag-height','--nav-glint-x','--nav-glint-angle','--nav-edge-shift'];
+  const controller=new AbortController();
+  const {signal}=controller;
+  const listen=(element,type,handler,options)=>element.addEventListener(type,handler,{...options,signal});
+  const enabled=()=>pillOptions(group).filter(tab=>tab.offsetWidth&&!tab.matches(':disabled,[aria-disabled=true]')&&!tab.querySelector('input:disabled'));
+  const active=()=>selectedPillOption(group);
+  const properties=['--nav-drag-x','--nav-drag-y','--nav-drag-width','--nav-drag-height','--nav-glint-x','--nav-glint-angle','--nav-edge-shift','--nav-material'];
   const threshold=6;
   const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
   const rubber=(over,dim)=>over===0?0:(Math.sign(over)*(Math.abs(over)*dim*0.35)/(dim+0.35*Math.abs(over)));
   let target,position,velocity=[0,0,0,0,0,0],frame=0,dragFrame=0,lastFrame=0;
-  let gesture,blockClick=false,blockClickTimer=0;
+  let gesture,tapMotion,releasing=false,blockClick=false,blockClickTimer=0,scrollBounds=0;
 
   function freeze() {
     cancelAnimationFrame(frame);
     frame=0;
     cancelAnimationFrame(dragFrame);
     dragFrame=0;
+    tapMotion=null;
+    group.style.removeProperty(pillRailPulse);
   }
 
   function paintedBounds() {
     const [left,top,width,height,stretch,lift]=position;
     const extension=Math.max(0,stretch);
-    const l=Math.max(0,lift);
+    const l=Math.max(0,lift)*strength;
     const cushionX=l*(isBottomNav?4:3.5);
     const cushionY=l*(isBottomNav?3.6:2.8);
     const liftOffset=l*(isBottomNav?2.5:1.9);
-    return [left-(extension+cushionX)/2,top-liftOffset,width+extension+cushionX,height+cushionY,l];
+    const visualWidth=width+extension+cushionX,visualHeight=height+cushionY;
+    const x=left-(extension+cushionX)/2,y=top-liftOffset;
+    if(scrollBounds){
+      return [clamp(x,0,Math.max(0,scrollBounds-visualWidth)),
+        clamp(y,0,Math.max(0,group.clientHeight-visualHeight)),visualWidth,visualHeight,l];
+    }
+    return [x,y,visualWidth,visualHeight,l];
   }
 
   function paint() {
@@ -11012,7 +11147,9 @@ function mountTouchNavPill(group) {
     group.style.setProperty(properties[4],glintX);
     group.style.setProperty(properties[5],glintAngle);
     group.style.setProperty(properties[6],edgeShift);
-    group.toggleAttribute('data-touch-nav-pill-raised',lift>0.08||Boolean(gesture));
+    const material=reducedMotion.matches?0:clamp(lift,0,1);
+    group.style.setProperty(properties[7],material.toFixed(3));
+    group.toggleAttribute(isNav?'data-touch-nav-pill-raised':'data-pill-moving',material>.001);
   }
 
   function resetPresentation() {
@@ -11032,7 +11169,7 @@ function mountTouchNavPill(group) {
       gesture.vx*=Math.exp(-20*dt);
       if(Math.abs(gesture.vx)<4)gesture.vx=0;
     }
-    const desiredStretch=reducedMotion.matches?0:clamp(Math.abs(gesture.vx)/28,0,14);
+    const desiredStretch=reducedMotion.matches?0:clamp(Math.abs(gesture.vx)/28,0,14*strength);
     const desiredLift=reducedMotion.matches?0:1;
     // Elastic spring for horizontal stretch and glass lift while tracking finger 1:1
     velocity[4]+=(360*(desiredStretch-position[4])-27*velocity[4])*dt;
@@ -11054,14 +11191,14 @@ function mountTouchNavPill(group) {
     lastFrame=now;
     while(remaining>0) {
       const dt=Math.min(remaining,1/120);
-      const shapeStretch=Math.min(13,Math.abs(velocity[0])/95);
-      const shapeLift=Math.min(0.85,Math.max(Math.abs(velocity[0])/420,Math.abs(target[0]-position[0])/65));
-      const desired=[target[0],target[1],target[2],target[3],shapeStretch,shapeLift];
+      // Position keeps the reference spring. Stretch and lift settle toward the flat target.
+      const desired=target;
       const stiffness=[440,440,440,440,380,380];
       const damping=[32,32,32,32,28,32];
       for(let i=0;i<6;i++) {
         velocity[i]+=(stiffness[i]*(desired[i]-position[i])-damping[i]*velocity[i])*dt;
         position[i]+=velocity[i]*dt;
+        if(i>=4&&position[i]<0){position[i]=0;velocity[i]=0;}
       }
       remaining-=dt;
     }
@@ -11081,42 +11218,70 @@ function mountTouchNavPill(group) {
     if(!target||!position||reducedMotion.matches) {
       resetPresentation();
     }else if(!frame) {
+      velocity[4]=Math.min(0,velocity[4]);
+      velocity[5]=Math.min(0,velocity[5]);
       paint();
       lastFrame=performance.now();
       frame=requestAnimationFrame(tick);
     }
   }
 
-  function align([left,top,width,height],animate) {
+  function tickTap(now) {
+    const next=samplePillTap(group,tapMotion,target,now);
+    if(!next){resetPresentation();return;}
+    velocity[0]=(next[0]-position[0])/Math.max(.001,(now-lastFrame)/1000);
+    position=next;
+    lastFrame=now;
+    paint();
+    frame=requestAnimationFrame(tickTap);
+  }
+
+  function align([left,top,width,height],animate,dragRelease=false) {
+    // Drag release already sets its destination before it activates the tab.
+    const changedTab=!!target&&(target[0]!==left||target[1]!==top);
     target=[left,top,width,height,0,0];
-    if(gesture)return;
-    if(animate&&position)settle();
-    else resetPresentation();
+    // Size changes can arrive while a rebuilt page is still laying out. Keep
+    // the current animation clock and let its next frame use the new bounds.
+    if(gesture||(!animate&&frame&&!reducedMotion.matches))return;
+    if(!animate||!position||reducedMotion.matches){
+      resetPresentation();
+    }else if(changedTab&&!dragRelease){
+      cancelAnimationFrame(frame);
+      tapMotion=beginPillTap(group,position,tapLift);
+      lastFrame=tapMotion.start;
+      paint();
+      frame=requestAnimationFrame(tickTap);
+    }else if(tapMotion){
+      if(!frame)frame=requestAnimationFrame(tickTap);
+    }else{
+      settle();
+    }
   }
 
   function ensurePosition() {
     if(position)return true;
     const selected=active();
     if(!selected||!selected.offsetWidth)return false;
-    target=[selected.offsetLeft,selected.offsetTop,selected.offsetWidth,selected.offsetHeight,0,0];
+    target=[...measurePillOption(group,selected),0,0];
     position=target.slice();
     return true;
   }
 
   function touchesPill(touch,hit) {
     const selected=active();
-    if(!selected||!ensurePosition())return false;
+    if(!selected||!enabled().includes(selected)||!ensurePosition())return false;
     if(selected.contains(hit))return true;
     // A moving pill can be painted over another tab. Use the painted bounds
     // as well as the selected button's hit area, without adding an overlay.
     const bounds=group.getBoundingClientRect();
     const [left,top,width,height]=paintedBounds();
-    const x=touch.clientX-bounds.left-group.clientLeft,y=touch.clientY-bounds.top-group.clientTop;
+    const x=touch.clientX-bounds.left-group.clientLeft+group.scrollLeft;
+    const y=touch.clientY-bounds.top-group.clientTop+group.scrollTop;
     return x>=left&&x<=left+width&&y>=top&&y<=top+height;
   }
 
   // Touch events stay on the original nav target as the finger crosses labels.
-  group.addEventListener('touchstart',event=>{
+  listen(group,'touchstart',event=>{
     if(event.touches.length!==1){cancelTouch();return;}
     clearTimeout(blockClickTimer);
     blockClick=false;
@@ -11151,9 +11316,11 @@ function mountTouchNavPill(group) {
     gesture.lastX=clientX;
     gesture.lastTime=now;
     const dx=clientX-gesture.x;
+    const tabs=enabled();
     const first=tabs[0],last=tabs[tabs.length-1];
-    const minLeft=first.offsetLeft;
-    const maxLeft=last.offsetLeft+last.offsetWidth-position[2];
+    if(!first)return;
+    const [minLeft]=measurePillOption(group,first),[lastLeft,,lastWidth]=measurePillOption(group,last);
+    const maxLeft=Math.max(minLeft,lastLeft+lastWidth-position[2]);
     const raw=gesture.start+dx;
     let left=clamp(raw,minLeft,maxLeft);
     if(!reducedMotion.matches){
@@ -11170,32 +11337,33 @@ function mountTouchNavPill(group) {
   }
 
   function commitDragRelease(clientX,clientY,wasDragging,releaseVx) {
+    gesture=null;
     if(wasDragging) {
+      if(!reducedMotion.matches)velocity[0]=clamp(releaseVx,-1600,1600);
+      blockNextClick();
       const bounds=group.getBoundingClientRect();
       const slop=44;
       if(clientX>=bounds.left-slop&&clientX<=bounds.right+slop&&clientY>=bounds.top-slop&&clientY<=bounds.bottom+slop) {
         const [left,,width]=paintedBounds();
         const center=left+width/2;
-        const distance=tab=>Math.abs(tab.offsetLeft+tab.offsetWidth/2-center);
+        const distance=tab=>{
+          const [x,,w]=measurePillOption(group,tab);
+          return Math.abs(x+w/2-center);
+        };
         const selected=active();
-        const nearest=tabs.reduce((closest,tab)=>distance(tab)<distance(closest)?tab:closest,selected);
-        if(nearest!==selected){
-          target=[nearest.offsetLeft,nearest.offsetTop,nearest.offsetWidth,nearest.offsetHeight,0,0];
-          gesture=null;
+        const nearest=enabled().reduce((closest,tab)=>!closest||distance(tab)<distance(closest)?tab:closest,selected);
+        if(nearest&&nearest!==selected){
+          target=[...measurePillOption(group,nearest),0,0];
+          releasing=true;
           nearest.click();
+          releasing=false;
         }
       }
     }
-    gesture=null;
-    if(wasDragging){
-      if(!reducedMotion.matches)velocity[0]=clamp(releaseVx,-1600,1600);
-      clearTimeout(blockClickTimer);
-      blockClickTimer=setTimeout(()=>{blockClick=false;},350);
-    }
-    settle();
+    if(!signal.aborted)settle();
   }
 
-  group.addEventListener('touchmove',event=>{
+  listen(group,'touchmove',event=>{
     if(event.touches.length!==1){cancelTouch();return;}
     const touch=trackedTouch(event);
     if(!touch)return;
@@ -11203,20 +11371,14 @@ function mountTouchNavPill(group) {
       const dx=Math.abs(touch.clientX-gesture.x),dy=Math.abs(touch.clientY-gesture.y);
       if(Math.max(dx,dy)<threshold)return;
       blockClick=true;
-      if(dy>=dx) {
-        gesture=null;
-        clearTimeout(blockClickTimer);
-        blockClickTimer=setTimeout(()=>{blockClick=false;},350);
-        settle();
-        return;
-      }
+      if(dy>=dx){cancelTouch();return;}
       gesture.dragging=true;
     }
     if(event.cancelable)event.preventDefault();
     follow(touch);
   },{passive:false});
 
-  group.addEventListener('touchend',event=>{
+  listen(group,'touchend',event=>{
     const touch=trackedTouch(event);
     if(!touch)return;
     const wasDragging=gesture.dragging;
@@ -11228,17 +11390,21 @@ function mountTouchNavPill(group) {
     commitDragRelease(touch.clientX,touch.clientY,wasDragging,releaseVx);
   },{passive:false});
 
-  function cancelTouch() {
-    if(!gesture)return;
-    gesture=null;
+  function blockNextClick(){
     blockClick=true;
     clearTimeout(blockClickTimer);
     blockClickTimer=setTimeout(()=>{blockClick=false;},350);
+  }
+
+  function cancelTouch() {
+    if(!gesture)return;
+    gesture=null;
+    blockNextClick();
     settle();
   }
-  group.addEventListener('touchcancel',cancelTouch);
-  group.addEventListener('contextmenu',event=>{if(gesture)event.preventDefault();});
-  group.addEventListener('pointerdown',event=>{
+  listen(group,'touchcancel',cancelTouch);
+  listen(group,'contextmenu',event=>{if(gesture)event.preventDefault();});
+  listen(group,'pointerdown',event=>{
     if(event.pointerType==='mouse')blockClick=false;
     if(event.pointerType==='touch'||event.button!==0)return;
     if(!touchesPill(event,event.target))return;
@@ -11260,7 +11426,7 @@ function mountTouchNavPill(group) {
     paint();
     if(!reducedMotion.matches)startDragLoop();
   });
-  group.addEventListener('pointermove',event=>{
+  listen(group,'pointermove',event=>{
     if(gesture?.id!=='pointer:'+event.pointerId)return;
     if(!gesture.dragging){
       const dx=Math.abs(event.clientX-gesture.x),dy=Math.abs(event.clientY-gesture.y);
@@ -11280,191 +11446,152 @@ function mountTouchNavPill(group) {
     try{if(group.hasPointerCapture(event.pointerId))group.releasePointerCapture(event.pointerId);}catch{}
     commitDragRelease(event.clientX,event.clientY,wasDragging,releaseVx);
   };
-  group.addEventListener('pointerup',endPointer);
-  window.addEventListener('pointerup',endPointer);
-  group.addEventListener('pointercancel',event=>{
+  listen(group,'pointerup',endPointer);
+  listen(window,'pointerup',endPointer);
+  listen(window,'pointercancel',event=>{
     if(gesture?.id==='pointer:'+event.pointerId)cancelTouch();
   });
-  window.addEventListener('pointercancel',event=>{
-    if(gesture?.id==='pointer:'+event.pointerId)cancelTouch();
-  });
-  group.addEventListener('click',event=>{
+  listen(window,'blur',cancelTouch);
+  listen(group,'click',event=>{
     if(!blockClick||!event.isTrusted||!event.detail)return;
     event.preventDefault();
     event.stopPropagation();
     blockClick=false;
-  },true);
+  },{capture:true});
 
   function resetGesture() {
     if(gesture?.dragging)blockClick=true;
     gesture=null;
     resetPresentation();
   }
-  reducedMotion.addEventListener('change',resetGesture);
-  // The shared layout controller can skip unchanged geometry on rotation.
-  window.addEventListener('resize',resetGesture);
+  listen(reducedMotion,'change',resetGesture);
+  listen(window,'resize',resetGesture);
 
-  const selected=active();
-  if(selected?.offsetWidth)align([selected.offsetLeft,selected.offsetTop,selected.offsetWidth,selected.offsetHeight],false);
-  group.setAttribute('data-touch-nav-pill','');
-  return {align};
+  if(isNav)group.setAttribute('data-touch-nav-pill','');
+  return {
+    align,
+    setScrollBounds(width){scrollBounds=width;},
+    clear(){
+      target=null;
+      resetGesture();
+    },
+    snapshot(){
+      return {position:position?.slice(),target:target?.slice(),velocity:velocity.slice(),tapMotion,
+        rail:group.style.getPropertyValue(pillRailPulse),releasing,focused:group.contains(document.activeElement)};
+    },
+    restore(prior){
+      position=prior.position;
+      target=prior.target;
+      velocity=prior.velocity;
+      tapMotion=prior.tapMotion;
+      lastFrame=performance.now();
+      if(prior.rail)group.style.setProperty(pillRailPulse,prior.rail);
+      paint();
+    },
+    destroy(){
+      controller.abort();
+      clearTimeout(blockClickTimer);
+      resetGesture();
+    },
+    signal
+  };
 }
 
 const pillMotion=(()=>{
-  const selector='.bottom-nav,.wide-tabs,#panel-cal .view-toggle,.account-theme,.study-mode-options';
   const mounted=new Map();
-  const reducedMotion=matchMedia('(prefers-reduced-motion:reduce)');
-  const dragProps=['--nav-drag-x','--nav-drag-y','--nav-drag-width','--nav-drag-height'];
-  function createSegSpring(group){
-    let target,position,velocity=[0,0,0,0],frame=0,lastFrame=0;
-    function paint(){
-      if(!position)return;
-      group.style.setProperty(dragProps[0],position[0]+'px');
-      group.style.setProperty(dragProps[1],position[1]+'px');
-      group.style.setProperty(dragProps[2],Math.max(1,position[2])+'px');
-      group.style.setProperty(dragProps[3],Math.max(1,position[3])+'px');
+  const motionAllowed=matchMedia('(prefers-reduced-motion:no-preference)');
+  function measureScrollBounds(group,options){
+    if(!group.matches('.study-mode-options')||!group.offsetWidth)return 0;
+    const frame=group.getBoundingClientRect();
+    const scale=frame.width/group.offsetWidth||1;
+    const padding=parseFloat(getComputedStyle(group).paddingRight)||0;
+    let contentWidth=0;
+    for(const option of options){
+      if(!option.offsetWidth)continue;
+      const end=(option.getBoundingClientRect().right-frame.left)/scale;
+      contentWidth=Math.max(contentWidth,end-group.clientLeft+group.scrollLeft+padding);
     }
-    function reset(){
-      cancelAnimationFrame(frame);
-      frame=0;
-      position=target?.slice();
-      velocity=[0,0,0,0];
-      dragProps.forEach(prop=>group.style.removeProperty(prop));
-      group.removeAttribute('data-pill-moving');
-    }
-    function tick(now){
-      if(!target||!position||reducedMotion.matches){reset();return;}
-      let remaining=Math.min(0.035,Math.max(0,(now-lastFrame)/1000));
-      lastFrame=now;
-      while(remaining>0){
-        const dt=Math.min(remaining,1/120);
-        for(let i=0;i<4;i++){
-          velocity[i]+=(460*(target[i]-position[i])-29*velocity[i])*dt;
-          position[i]+=velocity[i]*dt;
-        }
-        remaining-=dt;
-      }
-      const done=position.every((v,i)=>Math.abs(v-target[i])<0.15&&Math.abs(velocity[i])<3.5);
-      if(done){reset();return;}
-      paint();
-      frame=requestAnimationFrame(tick);
-    }
-    return {
-      align(values,animate){
-        target=values.slice();
-        if(!animate||!position||reducedMotion.matches){
-          reset();
-          return;
-        }
-        paint();
-        if(!frame){
-          lastFrame=performance.now();
-          frame=requestAnimationFrame(tick);
-        }
-      },
-      seedVelocity(v){if(Array.isArray(v)&&v.length===4)velocity=v.slice();},
-      velocity(){return velocity.slice();},
-      destroy(){
-        cancelAnimationFrame(frame);
-        frame=0;
-        dragProps.forEach(prop=>group.style.removeProperty(prop));
-      }
-    };
+    // Rounded CSS pixel edges can differ by a fraction in grid layouts.
+    const scrollable=contentWidth>group.clientWidth+1;
+    group.toggleAttribute('data-pill-scrollable',scrollable);
+    return scrollable?Math.round(contentWidth):0;
   }
-  reducedMotion.addEventListener('change',()=>{
-    if(!reducedMotion.matches)return;
-    for(const [group,state] of mounted){
-      group.removeAttribute('data-pill-moving');
-      if(state.geometry&&state.spring)state.spring.align(state.geometry,false);
+  function update(group,animate,prior){
+    const state=mounted.get(group),selected=selectedPillOption(group);
+    state.motion.setScrollBounds(measureScrollBounds(group,state.options));
+    if(!selected){
+      if(state.geometry)state.motion.clear();
+      state.geometry=null;
+      group.removeAttribute('data-pill-ready');
+      return;
     }
-  });
-  function update(group,animate){
-    const state=mounted.get(group);
-    const selected=group.querySelector('[aria-current=page],[aria-pressed=true],label:has(input:checked)');
-    if(!selected||!group.getClientRects().length)return;
-    // Measure in CSS pixels so an opening popover's scale can't shrink its selection.
-    let values;
-    if(selected.offsetParent===group){
-      values=[selected.offsetLeft,selected.offsetTop,selected.offsetWidth,selected.offsetHeight];
-    }else{
-      const frame=group.getBoundingClientRect(),rect=selected.getBoundingClientRect();
-      const sx=frame.width/group.offsetWidth||1,sy=frame.height/group.offsetHeight||1;
-      values=[(rect.left-frame.left)/sx-group.clientLeft+group.scrollLeft,(rect.top-frame.top)/sy-group.clientTop+group.scrollTop,rect.width/sx,rect.height/sy];
-      values=values.map(value=>Math.round(value*10)/10);
-    }
-    if(!values[2]||!values[3]||values.every((value,i)=>value===state.geometry?.[i]))return;
-    // Spring retargets from the position and width currently being rendered.
-    place(group,state,values,animate&&!!state.geometry);
-  }
-  function place(group,state,values,animate=false){
-    group.toggleAttribute('data-pill-moving',animate);
+    if(!group.getClientRects().length)return;
+    const geometry=measurePillOption(group,selected);
+    if(!geometry[2]||!geometry[3]||geometry.every((value,i)=>value===state.geometry?.[i]))return;
+    const animateFromCurrent=animate&&Boolean(state.geometry||prior?.position);
     group.setAttribute('data-pill-ready','');
-    ['x','y','width','height'].forEach((key,i)=>group.style.setProperty('--pill-'+key,values[i]+'px'));
-    state.geometry=values;
-    const touchNav=touchNavPills.get(group);
-    if(touchNav)touchNav.align(values,animate);
-    else state.spring?.align(values,animate);
+    ['x','y','width','height'].forEach((key,i)=>group.style.setProperty('--pill-'+key,geometry[i]+'px'));
+    state.geometry=geometry;
+    if(prior?.position&&motionAllowed.matches)state.motion.restore(prior);
+    state.motion.align(geometry,animateFromCurrent,prior?.releasing);
   }
   function capture(root){
     const previous=new Map();
     for(const group of root.querySelectorAll('[data-pill-key][data-pill-ready]')){
       if(!group.offsetWidth)continue;
-      const style=getComputedStyle(group,'::before'),matrix=new DOMMatrixReadOnly(style.transform);
-      previous.set(group.dataset.pillKey,{
-        geometry:[matrix.m41,matrix.m42,parseFloat(style.width),parseFloat(style.height)],scroll:group.scrollLeft,
-        focused:group.contains(document.activeElement),
-        velocity:mounted.get(group)?.spring?.velocity()||null
-      });
+      const state=mounted.get(group);
+      if(state)previous.set(group.dataset.pillKey,{...state.motion.snapshot(),scroll:group.scrollLeft});
     }
     return previous;
   }
+  function onScroll(event){
+    const group=event.currentTarget;
+    if(group.hasAttribute('data-pill-scrollable'))group.style.setProperty('--pill-rail-scroll',group.scrollLeft+'px');
+    else group.style.removeProperty('--pill-rail-scroll');
+  }
   window.addEventListener('resize',()=>{
-    for(const group of mounted.keys()){
-      group.removeAttribute('data-pill-moving');
-      update(group,false);
-    }
+    for(const group of mounted.keys())update(group,false);
   });
   const resize=new ResizeObserver(entries=>{
     for(const entry of entries){
-      const group=entry.target.closest(selector);
+      const group=entry.target.closest(pillGroupSelector);
       if(group&&mounted.has(group))update(group,false);
     }
   });
   return {
     capture,
     mount(root,previous){
-      for(const [group,{observer,options,spring}] of mounted){
+      for(const [group,{observer,options,motion}] of mounted){
         if(group.isConnected)continue;
-        spring?.destroy();
+        motion.destroy();
         observer.disconnect();
         resize.unobserve(group);
         for(const option of options)resize.unobserve(option);
         mounted.delete(group);
       }
-      for(const group of root.querySelectorAll(selector)){
+      for(const group of root.querySelectorAll(pillGroupSelector)){
         if(mounted.has(group))continue;
-        const options=new Set(group.children);
+        const options=new Set(pillOptions(group));
         const observer=new MutationObserver(records=>{
           if(records.some(record=>record.type==='childList'&&record.target===group)){
             for(const option of options)resize.unobserve(option);
             options.clear();
-            for(const option of group.children){options.add(option);resize.observe(option);}
+            for(const option of pillOptions(group)){options.add(option);resize.observe(option);}
           }
           update(group,records.some(record=>record.type==='attributes'));
         });
-        const spring=touchNavPills.has(group)?null:createSegSpring(group);
-        const state={observer,options,geometry:null,spring};
-        mounted.set(group,state);
+        const motion=createPillInteraction(group);
+        mounted.set(group,{observer,options,geometry:null,motion});
         observer.observe(group,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed','aria-current']});
-        group.addEventListener('change',()=>update(group,true));
+        group.addEventListener('change',()=>update(group,true),{signal:motion.signal});
+        if(group.matches('.study-mode-options'))group.addEventListener('scroll',onScroll,{passive:true,signal:motion.signal});
         const prior=previous?.get(group.dataset.pillKey);
-        if(prior&&group.offsetWidth){
+        update(group,Boolean(prior),prior);
+        if(prior?.scroll&&group.hasAttribute('data-pill-scrollable')){
           group.scrollLeft=prior.scroll;
-          place(group,state,prior.geometry,false);
-          if(prior.velocity&&spring)spring.seedVelocity(prior.velocity);
-          update(group,true);
-          if(prior.focused)group.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
-        }else update(group,false);
+          onScroll({currentTarget:group});
+        }
+        if(prior?.focused)selectedPillOption(group)?.focus({preventScroll:true});
         resize.observe(group);
         for(const option of options)resize.observe(option);
       }
@@ -11998,7 +12125,9 @@ const studyRoom=(()=>{
     render();
     if(archive){
       const card=[...root.querySelectorAll('[data-study-action=paper-open]')].find(button=>button.dataset.paper===archive.id);
-      (card||$id('paper-query')).focus({preventScroll:true});
+      const fallback=$id('paper-archive-toolbar').hidden?
+        $id('paper-archive-results').querySelector('[data-study-action=paper-new]')||$id('study-heading'):$id('paper-query');
+      (card||fallback).focus({preventScroll:true});
       restoreReviewScroll(archive.scroll);
       paperArchiveOrigin=null;
       return;
@@ -12145,22 +12274,34 @@ const studyRoom=(()=>{
       }).join('')+'</div>';
   }
   function updatePaperList(){
-    const list=$id('paper-archive-results'),query=normalizePaperSearch(paperSearch);
+    const list=$id('paper-archive-results'),status=$id('paper-archive-status');
     const papers=(data.papers||[]).filter(p=>!paperSubjectRef||paperRef(p)===paperSubjectRef)
       .sort((a,b)=>Number(b.year)-Number(a.year)||paperSchool(a).localeCompare(paperSchool(b),'zh-Hant'));
+    $id('paper-archive-toolbar').hidden=!papers.length;
+    if(!papers.length){
+      $id('paper-query').value=paperSearch='';
+      status.textContent='';
+      list.innerHTML=paperSubjectRef?'<section class="study-surface">'+action('建立第一份試卷','paper-new',true)+'</section>':
+        '<p class="study-empty">還沒有試卷。從考古題首頁選擇考科後，即可新增。</p>';
+      return;
+    }
+    const query=normalizePaperSearch(paperSearch);
+    const keywords=query?query.split(' '):[];
     const groups=new Map();
     for(const p of papers){
       const year=String(Number(p.year));
-      if(query&&![p.school||'',year,year+' 年度',year+'年度'].some(value=>normalizePaperSearch(value).includes(query)))continue;
+      if(keywords.length){
+        const fields=[normalizePaperSearch(p.school||''),year,year+' 年度',year+'年度'];
+        if(!keywords.every(keyword=>fields.some(value=>value.includes(keyword))))continue;
+      }
       if(!groups.has(year))groups.set(year,[]);
       groups.get(year).push(p);
     }
     const clear=$id('paper-query-clear');
     clear.hidden=!paperSearch;
-    $id('paper-archive-status').textContent=query?'找到 '+[...groups.values()].reduce((total,items)=>total+items.length,0)+' 份試卷':'';
+    status.textContent=query?'找到 '+[...groups.values()].reduce((total,items)=>total+items.length,0)+' 份試卷':'';
     if(!groups.size){
-      list.innerHTML=papers.length?'<p class="study-empty">找不到符合的試卷。</p>':
-        '<p class="study-empty">'+(paperSubjectRef?'還沒有試卷。按「＋ 新增試卷」建立第一份。':'還沒有試卷。從考古題首頁選擇考科後，即可新增。')+'</p>';
+      list.innerHTML='<p class="study-empty">找不到符合的試卷。</p>';
       return;
     }
     const counts=new Map();
@@ -12170,16 +12311,19 @@ const studyRoom=(()=>{
   }
   function paperArchiveCard(p,count){
     const {draft,resumeLabel,status}=paperEntryState(p,count>0);
+    const retry=count?savedPaperRetry(p.id):null;
+    const resumeButton=(round,label,act)=>'<button type="button" class="btn btn-sand paper-card-resume" data-study-action="'+act+
+      '" data-paper="'+esc(p.id)+'" data-round="'+esc(round.paperResultId)+'" aria-label="'+esc(label+' · '+paperTitle(p))+'">'+esc(label)+'</button>';
     return '<article class="study-paper-card"><button type="button" class="memo-card" data-study-action="paper-open" data-paper="'+esc(p.id)+'">'+
       '<span class="memo-card-name">'+esc(paperSchool(p))+'</span><span class="study-meta">'+
       (paperSubjectRef?'':esc(p.subject)+' · ')+count+' 題</span><span class="study-meta paper-card-progress">'+esc(status)+'</span></button>'+
-      (draft?' <button type="button" class="btn btn-sand paper-card-resume" data-study-action="paper-card-resume" data-paper="'+esc(p.id)+
-        '" data-round="'+esc(draft.paperResultId)+'" aria-label="'+esc(resumeLabel+' · '+paperTitle(p))+'">'+esc(resumeLabel)+'</button>':'')+'</article>';
+      (draft?resumeButton(draft,resumeLabel,'paper-card-resume'):'')+
+      (retry?resumeButton(retry,paperRetryResumeLabel(retry),'paper-retry-resume'):'')+'</article>';
   }
   function paperList(){
     draw(esc(paperSubjectRef?paperSubject+'・考古題':'歷屆試卷'),
-      (paperSubjectRef?paperModes('paper-list'):'')+'<div class="paper-archive-toolbar">'+
-      '<label class="study-field"><span>搜尋學校或年度</span><input id="paper-query" type="search" value="'+esc(paperSearch)+'" autocomplete="off"></label>'+
+      (paperSubjectRef?paperModes('paper-list'):'')+'<div id="paper-archive-toolbar" class="paper-archive-toolbar" hidden>'+
+      '<label class="study-field"><span>搜尋學校或年度</span><input id="paper-query" type="search" placeholder="例如：中國醫 115" value="'+esc(paperSearch)+'" autocomplete="off"></label>'+
       '<div class="paper-archive-actions"><button id="paper-query-clear" type="button" class="btn btn-sand" data-study-action="paper-clear" hidden>清除搜尋</button>'+
       (paperSubjectRef?action('＋ 新增試卷','paper-new',true):'')+'</div></div>'+
       '<p class="study-meta" id="paper-archive-status" role="status"></p><div id="paper-archive-results"></div>');
@@ -12190,11 +12334,28 @@ const studyRoom=(()=>{
   }
   function mixedPage(){
     const items=mixedItems(),ready=items.filter(canPracticePaper);
+    const filteredEmpty=!ready.length&&!mixedArchive&&mixedSubject&&(data.paperQuestions||[]).some(canPracticePaper);
+    const needsQuestions=!ready.length&&!filteredEmpty;
+    let summary,actions='';
+    if(ready.length){
+      summary='可作答 '+ready.length+' 題';
+      actions=action(savedMixedPractice()?'繼續考古題練習':'開始考古題練習','paper-mix-start',true);
+    }else if(filteredEmpty){
+      summary='目前範圍沒有可作答的題目。請選擇其他考科，或改用「全部科目」。';
+    }else{
+      summary=mixedSubject?'這個科目還沒有可作答的題目':'還沒有可作答的考古題';
+      actions=action('新增第一題','paper-question-new',true)+action('前往歷屆試卷','paper-mix-archive');
+    }
+    const listOpen=$id('paper-mixed-questions')?.open;
+    const questions=items.length?'<details id="paper-mixed-questions" '+(listOpen?'open':'')+'>' +
+      '<summary class="btn btn-sand"><span class="paper-mixed-expand">顯示全部題目</span>'+
+      '<span class="paper-mixed-collapse">收合題目</span></summary>'+pastQuestionList(items)+'</details>':'';
+    const list=needsQuestions&&!items.length?'':'<section class="study-surface"><div class="paper-workflow-heading"><h3>題目</h3>'+
+      (needsQuestions?'':action('新增單題','paper-question-new'))+'</div>'+questions+'</section>';
     draw(esc(mixedArchive?paperSubject+'・考古題':'混合刷題'),(mixedArchive?paperModes('paper-mix-subject'):'')+
       '<div class="study-surface paper-mode-surface">'+(mixedArchive?'<h3>混合刷題</h3>':'<label class="study-field">考科<select id="paper-mix-subject">'+
-      subjectChoices(mixedSubject,'全部科目')+'</select></label>')+'<p class="study-meta">可作答 '+ready.length+' 題</p><div class="study-actions">'+
-      action(savedMixedPractice()?'繼續考古題練習':'開始考古題練習','paper-mix-start',true)+
-      '</div></div><section class="study-surface"><div class="paper-workflow-heading"><h3>題目</h3>'+action('新增單題','paper-question-new')+'</div>'+pastQuestionList(items)+'</section>');
+      subjectChoices(mixedSubject,'全部科目')+'</select></label>')+'<p class="study-meta">'+summary+'</p>'+
+      (actions?'<div class="study-actions">'+actions+'</div>':'')+'</div>'+list);
   }
   function sourceLabel(q){
     const p=paper(q.paperId);
@@ -12444,9 +12605,9 @@ const studyRoom=(()=>{
       '沿用原有計分，顯示答對、答錯與未作答題數。';
   }
   function paperScoringFields(rules){
-    return '<div class="paper-scoring-options"><fieldset class="study-modes"><legend>計分方式</legend>'+
+    return '<div class="paper-scoring-options"><fieldset class="study-modes"><legend>計分方式</legend><div class="study-mode-options study-radio-segments">'+
       '<label><input type="radio" name="scoringMode" value="default"'+(!rules?' checked':'')+'> 沿用原有計分</label>'+
-      '<label><input type="radio" name="scoringMode" value="custom"'+(rules?' checked':'')+'> 自訂計分</label></fieldset>'+
+      '<label><input type="radio" name="scoringMode" value="custom"'+(rules?' checked':'')+'> 自訂計分</label></div></fieldset>'+
       '<div id="paper-scoring-fields"'+(!rules?' hidden':'')+'>'+
       ['correct','wrong'].map(key=>'<label class="study-field"><span>'+({correct:'答對每題得幾分',wrong:'答錯每題扣幾分'})[key]+'</span>'+
         '<input type="text" name="'+key+'Points" inputmode="decimal" maxlength="24" required'+(!rules?' disabled':'')+
@@ -12486,6 +12647,19 @@ const studyRoom=(()=>{
       toast('已刪除試卷','success');
     });
   }
+  function savedPaperRetry(id){
+    return savedMockExam(id,round=>{
+      if(!round.paperRetry||round.paperMix||roundComplete(round)||!round.paperResultId||
+        !round.mockExam.answers||!round.mockExam.marked||round.mockExam.finishedAt)return false;
+      const current=round.queue[round.index];
+      return round.paperReview?.[round.index]?.id===current&&point(current)?.paperId===id;
+    });
+  }
+  function paperRetryResumeLabel(round){
+    const filter=paperResultFilters[round.reviewRetry?.filter];
+    const label=filter?'繼續重練（'+filter+'）':'繼續錯題練習';
+    return [label,paperDraftQuestion(round)].filter(Boolean).join(' · ');
+  }
   function paperPage(){
     const p=paper(paperId);
     if(!p){go('papers');return;}
@@ -12494,9 +12668,12 @@ const studyRoom=(()=>{
     const {draft:paperDraft,resumeLabel,review,status}=paperEntryState(p,items.length>0);
     const roundAttr=paperDraft?'data-round="'+esc(paperDraft.paperResultId)+'"':'';
     const rule=paperDraft?paperDraft.scoring:p.scoring;
-    const actions=(paperDraft?action(esc(resumeLabel),'paper-exam-resume',true,roundAttr)+action('重新開始','paper-exam-restart',false,roundAttr):
-      (review?action('繼續檢討','paper-review-resume',true,'data-round="'+esc(review.round.paperResultId||'legacy')+'"'):'')+
-      (items.length?action('開始整卷作答','paper-start',!review)+action('模擬考','paper-exam-start'):''))+
+    const retry=savedPaperRetry(p.id);
+    const actions=(retry?action(esc(paperRetryResumeLabel(retry)),
+      'paper-retry-resume',!paperDraft,'data-round="'+esc(retry.paperResultId)+'"'):'')+
+      (paperDraft?action(esc(resumeLabel),'paper-exam-resume',true,roundAttr)+action('重新開始','paper-exam-restart',false,roundAttr):
+      (review?action('繼續檢討','paper-review-resume',!retry,'data-round="'+esc(review.round.paperResultId||'legacy')+'"'):'')+
+      (items.length?action('開始整卷作答','paper-start',!review&&!retry)+action('模擬考','paper-exam-start'):''))+
       (practiceDraft?action('繼續考古題練習','paper-practice-resume'):'');
     draw(esc(paperTitle(p)),'<div class="paper-workflow"><section class="study-surface">'+
       '<p class="study-meta">'+esc(p.subject)+' · '+items.length+' 題'+(p.source?' · 來源 '+esc(p.source):'')+'</p>'+
@@ -12505,7 +12682,7 @@ const studyRoom=(()=>{
       (actions?'<p class="study-meta">整卷作答與模擬考在交卷後判分。</p><div class="study-actions">'+actions+'</div>':'<p>匯入第一批題目後即可開始作答。</p>')+
       '</section><section class="study-surface paper-management"><div class="paper-workflow-heading"><h3>試卷管理</h3>'+
       '<details id="paper-actions-menu"><summary aria-label="更多試卷選項" title="更多試卷選項">⋯</summary>'+
-      '<div class="paper-actions-menu-panel">'+action('編輯試卷','paper-edit')+
+      '<div class="paper-actions-menu-panel control-rows">'+action('編輯試卷','paper-edit')+
       action('批次補官方答案','paper-official-answers')+action('刪除試卷','paper-delete')+'</div></details></div>'+
       '<div class="study-actions">'+action('整卷匯入','paper-batch')+action('新增單題','paper-question-new')+'</div></section>'+
       '<section class="study-surface">'+mockExamHistory(p.id)+paperPracticeHistory(p.id)+'<h3>試卷題目</h3>'+pastQuestionList(items)+'</section></div>','paper-list');
@@ -13628,12 +13805,12 @@ const batchDialog=$id('study-batch');
     if(!p){go('papers');return;}
     draw('模擬考','<form id="paper-exam-config" class="study-surface"><p class="study-meta">'+esc(paperTitle(p))+'</p>'+
       '<p class="study-meta">'+paperScoringText(p.scoring)+'</p>'+
-      '<fieldset class="study-modes"><legend>作答時間</legend>'+
+      '<fieldset class="study-modes"><legend>作答時間</legend><div class="study-mode-options study-radio-segments">'+
       '<label><input type="radio" name="limit" value="unlimited" checked> 不限時</label> '+
-      '<label><input type="radio" name="limit" value="timed"> 限時</label></fieldset>'+
-      '<fieldset id="paper-exam-durations" class="study-modes paper-exam-durations" hidden disabled><legend>時間限制</legend>'+
+      '<label><input type="radio" name="limit" value="timed"> 限時</label></div></fieldset>'+
+      '<fieldset id="paper-exam-durations" class="study-modes paper-exam-durations" hidden disabled><legend>時間限制</legend><div class="study-mode-options study-radio-segments">'+
       [30,60,90,'custom'].map(value=>'<label><input type="radio" name="duration" value="'+value+'"'+
-        (value===30?' checked':'')+'> '+(value==='custom'?'自訂':value+' 分鐘')+'</label>').join('')+
+        (value===30?' checked':'')+'> '+(value==='custom'?'自訂':value+' 分鐘')+'</label>').join('')+'</div>'+
       '<label class="study-field" id="paper-exam-custom" hidden><span>自訂分鐘數</span>'+
       '<input type="number" name="minutes" min="1" step="1" inputmode="numeric" disabled required></label></fieldset>'+
       '<p class="study-error" role="alert"></p><div class="study-actions"><button class="btn btn-primary">開始</button></div></form>','paper-return');
@@ -13842,8 +14019,7 @@ const batchDialog=$id('study-batch');
       (session.scoring?'<p class="study-meta">'+paperScoringText(session.scoring)+'</p>':'')+
       (mockExam.deadline?'<p id="paper-exam-warning" class="study-meta paper-exam-warning" role="status"></p>':'')+
       '<div class="study-actions paper-exam-tools">'+
-      (q?action(uncertaintyButton(marked),'paper-exam-mark',false,'aria-pressed="'+marked+'"')+
-        action('清除答案','paper-exam-clear',false,'form="paper-exam-form" '+(answer?'':'disabled')):'')+'</div>'+
+      (q?action(uncertaintyButton(marked),'paper-exam-mark',false,'aria-pressed="'+marked+'"'):'')+'</div>'+
       '<form id="paper-exam-form">'+(q?paperAttemptQuestion(q,answer):'<p class="study-empty">這題已從試卷移除，可繼續作答其他題目。</p>')+
       '<div class="study-actions paper-answer-actions paper-exam-answer-actions">'+
       '<div class="paper-exam-action-group">'+action('題號表','paper-exam-map',false,'id="paper-exam-map-footer" '+trigger)+
@@ -13874,12 +14050,15 @@ const batchDialog=$id('study-batch');
   }
   function submitMockExam(round,reason='manual'){
     const active=session===round;
+    const showResult=active&&(screen==='session'||screen==='paper'&&paperId===round.paperId);
     if((!active&&reason!=='expired')||roundComplete(round)||data.examDiscarded?.includes(round.paperResultId))return false;
     if(active){closePaperQuestionMap(false);flushExamDraft();}
     const previous=data.examSubmissions?.[round.paperResultId]||(active?readPaperReview(round.paperId)?.round:null);
     if(previous?.paperResultId===round.paperResultId){
       completePlannedReview(previous.reviewPlanId);
-      if(active){session=previous;go('results');}
+      if(active)session=previous;
+      if(showResult)go('results');
+      else if(active&&screen==='home')render();
       return true;
     }
     const results=[],changes=[];
@@ -13917,11 +14096,11 @@ const batchDialog=$id('study-batch');
     }
     rememberCompletedPaper(completed);
     completePlannedReview(completed.reviewPlanId);
-    if(active&&(screen==='session'||screen==='paper'&&paperId===round.paperId)){
+    if(showResult){
       const submittedRoundId=!root.hidden&&isFullPaperAttempt(completed)?completed.paperResultId:null;
       go('results',submittedRoundId);
     }else if(screen==='papers')updatePaperList();
-    else if(screen==='paper'&&paperId===round.paperId)render();
+    else if(active&&screen==='home'||screen==='paper'&&paperId===round.paperId)render();
     return true;
   }
   function play(){
@@ -14788,10 +14967,12 @@ const batchDialog=$id('study-batch');
       persist();
     }
   });
-  function savePaperAnswer(input){
-    if(input.name!=='answer'||input.form?.id!=='paper-exam-form'||!session?.mockExam||checkMockDeadline())return;
+  function savePaperAnswer(input,answer=input.value){
+    if(input.name!=='answer'||input.form?.id!=='paper-exam-form'||input.disabled||
+      !session?.mockExam||roundComplete(session)||checkMockDeadline())return;
+    const radio=input.type==='radio';
+    if(radio&&!input.checked)return;
     const id=session.queue[session.index],answers=session.mockExam.answers,previous=answers[id];
-    const answer=input.value,radio=input.type==='radio';
     if(answer===(previous||''))return;
     if(answer)answers[id]=answer;
     else delete answers[id];
@@ -14803,12 +14984,26 @@ const batchDialog=$id('study-batch');
       }else input.value=previous||'';
       return;
     }
+    if(radio&&!answer)input.checked=false;
     root.querySelector('.paper-exam-status').textContent='未作答 '+examUnanswered(session)+' 題';
-    root.querySelector('[data-study-action=paper-exam-clear]').disabled=!answer;
     if(examMapDialog.open)updatePaperQuestionMap();
   }
+  const paperRadio='#paper-exam-form input[type=radio][name=answer]';
   root.addEventListener('input',event=>savePaperAnswer(event.target));
+  root.addEventListener('keydown',event=>{
+    const option=event.target;
+    if(event.key!==' '||!option.matches(paperRadio)||!option.checked&&!event.repeat)return;
+    event.preventDefault();
+    if(!event.repeat)savePaperAnswer(option,'');
+  });
   root.addEventListener('click',event=>{
+    const option=event.target;
+    // The label forwards activation to its radio. A checked radio emits no input on reactivation.
+    if(option.matches(paperRadio)&&option.checked&&
+      session?.mockExam?.answers[session.queue[session.index]]===option.value){
+      savePaperAnswer(option,'');
+      return;
+    }
     const button=event.target.closest('[data-study-action]');
     if(!button)return;
     const act=button.dataset.studyAction;
@@ -14837,6 +15032,14 @@ const batchDialog=$id('study-batch');
         }
       }
       go('paper-mix');
+    }else if(act==='paper-mix-archive'){
+      if(!mixedArchive){
+        paperArchiveOrigin=null;
+        paperSubjectRef=mixedSubject;
+        paperSubject=pastSubjects().find(item=>item.key===mixedSubject)?.name||'';
+        paperSearch='';
+      }
+      go('papers');
     }else if(act==='paper-wrong-book'||act==='paper-wrong-return'){
       if(act==='paper-wrong-return'){
         const source=session?.wrongBook;
@@ -14984,6 +15187,16 @@ const batchDialog=$id('study-batch');
       editingPaper=act==='paper-edit'?paperId:null;
       go('paper-editor');
       root.querySelector('[name=year]').focus();
+    }else if(act==='paper-retry-resume'){
+      const p=paper(button.dataset.paper||paperId),id=button.dataset.round;
+      const refresh=screen==='papers'?updatePaperList:render;
+      if(!p||!id||savedPaperRetry(p.id)?.paperResultId!==id){refresh();return;}
+      confirmPaperMode('繼續重練',p,()=>{
+        const retry=savedPaperRetry(p.id);
+        if(retry?.paperResultId!==id){refresh();return;}
+        paperId=p.id;
+        resumePaperDraft(retry);
+      });
     }else if(act==='paper-exam-resume'){
       const p=paper(paperId);
       if(p)resumeFullPaper(button.dataset.round,p,render);
@@ -15039,11 +15252,6 @@ const batchDialog=$id('study-batch');
       if(act==='paper-exam-mark'){
         const marked=session.mockExam.marked[id]=!session.mockExam.marked[id];
         if(!saveMockDraft({id,marked}))session.mockExam.marked[id]=!marked;
-      }
-      if(act==='paper-exam-clear'){
-        const previous=session.mockExam.answers[id];
-        delete session.mockExam.answers[id];
-        if(!saveMockDraft({id,answer:''}))session.mockExam.answers[id]=previous;
       }
       render();
       const next=root.querySelector('[data-study-action="'+act+'"]:not(:disabled)');
@@ -15896,15 +16104,38 @@ todayTaskView=(()=>{
   root.innerHTML='<div class="today-task-toolbar"><div id="today-task-tabs" class="study-mode-options" role="group" aria-label="任務清單">'+
     groups.map(([type,title])=>'<button type="button" class="vt-btn" data-task-tab="'+type+'" aria-pressed="'+(type==='daily')+
       '" aria-controls="today-task-panel-'+type+'">'+title+'</button>').join('')+
-    '</div><button type="button" id="today-task-add" class="btn btn-primary" data-task-action="add" aria-label="新增每日作業">＋</button></div>'+
+    '</div><button type="button" id="today-task-add" class="btn btn-primary" data-task-action="add" aria-label="新增每日作業" hidden>＋</button></div>'+
     groups.map(([type,title,placeholder])=>'<section id="today-task-panel-'+type+'" data-today-task-type="'+type+'" aria-label="'+title+'"'+
       (type==='daily'?'':' hidden')+'><form class="today-task-form" hidden>'+
-      '<input aria-label="新增'+title+'" aria-describedby="today-task-status-'+type+'" type="text" maxlength="160" placeholder="'+placeholder+'">'+
+      '<textarea data-elastic-field rows="1" aria-label="新增'+title+'" aria-describedby="today-task-status-'+type+'" maxlength="160" placeholder="'+placeholder+'"></textarea>'+
+      '<p class="today-task-hint" id="today-task-hint-'+type+'" hidden>按 Enter 或點欄位外即可新增</p>'+
       '<button class="btn btn-primary">儲存</button><button type="button" class="btn btn-sand" data-task-action="cancel">取消</button>'+
-      '</form><p class="today-task-status" id="today-task-status-'+type+'" role="status"></p><div class="today-task-items"></div></section>').join('');
+      '</form><p class="today-task-status" id="today-task-status-'+type+'" role="status"></p>'+
+      '<button type="button" class="btn btn-primary today-task-first" data-task-action="add" hidden>新增第一項</button>'+
+      '<div class="today-task-items"></div></section>').join('');
   const sections=[...root.querySelectorAll('[data-today-task-type]')],add=root.querySelector('#today-task-add');
   const tabs=[...root.querySelectorAll('[data-task-tab]')];
   let timer,ownerEpoch=0,selected='daily';
+  const completionHold=520,completionAnimation=440,completionHolds=new Map();
+  const taskMotion=matchMedia('(prefers-reduced-motion:no-preference)');
+  const completionKey=item=>item.id+':'+item.date;
+  function releaseCompletion(key){
+    clearTimeout(completionHolds.get(key));
+    completionHolds.delete(key);
+  }
+  taskMotion.addEventListener('change',()=>{
+    if(taskMotion.matches||!completionHolds.size)return;
+    for(const key of completionHolds.keys())releaseCompletion(key);
+    refresh();
+  });
+  function syncAddControls(section){
+    const empty=section.dataset.taskEmpty==='true';
+    section.querySelector('.today-task-first').hidden=!empty||!section.querySelector('form').hidden;
+    if(!section.hidden)add.hidden=empty;
+  }
+  function taskAddButton(section){
+    return section.dataset.taskEmpty==='true'?section.querySelector('.today-task-first'):add;
+  }
   // A pending blur belongs to the input that initiated it, even after a tab change.
   const quickAdds=new Map();
   function commitQuickAdd(draft,restoreFocus=false){
@@ -15921,7 +16152,7 @@ todayTaskView=(()=>{
     edit(section);
     const item=target&&!section.hidden&&editableTask(section.dataset.todayTaskType,target.id,Date.now());
     if(item)edit(section,true,{...item,date:target.date});
-    else if(restoreFocus&&!section.hidden)add.focus({preventScroll:true});
+    else if(restoreFocus&&!section.hidden)taskAddButton(section).focus({preventScroll:true});
   }
   function scheduleQuickBlur(draft,delay=0){
     clearTimeout(draft.blurTimer);
@@ -15936,7 +16167,7 @@ todayTaskView=(()=>{
     draft.imeTimer=setTimeout(()=>{draft.imeEnter=false;},0);
   }
   for(const section of sections){
-    const input=section.querySelector('form input');
+    const input=section.querySelector('form textarea');
     input.addEventListener('focus',()=>{
       const draft=quickAdds.get(section);
       if(draft)draft.blurPending=false;
@@ -15994,6 +16225,7 @@ todayTaskView=(()=>{
       section.hidden=hidden;
     }
     add.setAttribute('aria-label','新增'+groups.find(group=>group[0]===type)[1]);
+    syncAddControls(sections.find(section=>!section.hidden));
   }
   function activeTasks(type,now){
     const date=localDateKey(new Date(now));
@@ -16010,7 +16242,8 @@ todayTaskView=(()=>{
     return [...section.querySelectorAll('[data-today-task]')].find(row=>row.dataset.todayTask===id&&row.dataset.taskDate===date);
   }
   function edit(section,show=false,item){
-    const form=section.querySelector('form'),input=form.querySelector('input');
+    const form=section.querySelector('form'),input=form.querySelector('textarea');
+    const hint=form.querySelector('.today-task-hint'),status=section.querySelector('.today-task-status');
     const title=section.getAttribute('aria-label');
     section.dataset.editTask=item?.id||'';
     section.dataset.editDate=item?.date||'';
@@ -16024,12 +16257,15 @@ todayTaskView=(()=>{
     const quickAdd=show&&!item;
     if(quickAdd)quickAdds.set(section,{section,input,pointerId:null});
     form.toggleAttribute('data-quick-add',quickAdd);
+    hint.hidden=!quickAdd;
+    input.setAttribute('aria-describedby',quickAdd?hint.id+' '+status.id:status.id);
     input.required=Boolean(item);
     input.enterKeyHint=quickAdd?'done':'enter';
     input.removeAttribute('aria-invalid');
     input.value=item?.text||'';
     input.setAttribute('aria-label',(item?'編輯':'新增')+title);
-    section.querySelector('.today-task-status').textContent='';
+    status.textContent='';
+    syncAddControls(section);
     if(show)input.focus();
   }
   function rowHTML(item,type){
@@ -16038,7 +16274,7 @@ todayTaskView=(()=>{
     const annotation=(type==='daily'?'<span>↻ 每天</span>':'')+(date?'<time datetime="'+esc(date)+'">'+esc(fmtDate(date))+'</time>':'');
     return '<li class="memo-row today-task-item'+(done?' is-done':'')+'" data-today-task="'+esc(item.id)+'" data-task-date="'+esc(item.date)+'">'+
       '<button type="button" class="memo-check" data-task-action="toggle" aria-label="完成：'+esc(item.text)+
-      (date?'，'+esc(fmtDate(date)):'')+'" aria-pressed="'+done+'"><span aria-hidden="true">'+(done?'✓':'')+'</span></button>'+
+      (date?'，'+esc(fmtDate(date)):'')+'" aria-pressed="'+done+'"><span aria-hidden="true">'+(done?'<b class="today-task-tick">✓</b>':'')+'</span></button>'+
       '<button type="button" class="memo-item-text" data-task-action="edit" aria-label="編輯：'+esc(item.text)+'">'+
       '<span class="today-task-name">'+esc(item.text)+'</span>'+
       (annotation?'<span class="today-task-annotation">'+annotation+'</span>':'')+'</button>'+
@@ -16051,9 +16287,14 @@ todayTaskView=(()=>{
     const now=Date.now(),today=localDateKey(new Date(now)),deadlines=[];
     for(const section of sections){
       const type=section.dataset.todayTaskType,items=activeTasks(type,now);
-      const pending=items.filter(item=>item.completedAt===null).sort((a,b)=>a.createdAt-b.createdAt);
+      const completing=item=>completionHolds.has(completionKey(item));
+      const pending=items.filter(item=>item.completedAt===null||completing(item)).sort((a,b)=>a.createdAt-b.createdAt);
       const completed=completedTasks(type,items,now).sort((a,b)=>b.completedAt-a.completedAt);
       for(const item of completed)deadlines.push(item.completedAt+todayTaskLifetime);
+      const displayedCompleted=completed.filter(item=>!completing(item));
+      const hasTasks=type==='daily'?studyRoom.todayTasks().some(item=>item.type===type):items.length>0;
+      section.dataset.taskEmpty=String(!hasTasks);
+      syncAddControls(section);
       const list=section.querySelector('.today-task-items');
       const focus=list.contains(document.activeElement)?document.activeElement:null;
       const previous=focus?.closest('[data-today-task]');
@@ -16063,9 +16304,9 @@ todayTaskView=(()=>{
         section.querySelector('.today-task-status').textContent='這個項目已移除。';
       }
       const rows=entries=>'<ul class="memo-checklist">'+entries.map(item=>rowHTML(item,type)).join('')+'</ul>';
-      const markup=(pending.length?rows(pending):'<p class="memo-empty">'+
-        (type==='daily'?'今天沒有未完成的每日作業。':'目前沒有未完成的待辦事項。')+'</p>')+
-        (completed.length?'<div class="today-task-completed"><h4>已完成</h4>'+rows(completed)+'</div>':'');
+      const markup=(pending.length?rows(pending):hasTasks?'<p class="memo-empty">'+
+        (type==='daily'?'今天的每日作業已完成':'目前沒有未完成的待辦')+'</p>':'')+
+        (displayedCompleted.length?'<div class="today-task-completed"><h4>已完成</h4>'+rows(displayedCompleted)+'</div>':'');
       if(list.dataset.rendered!==markup){
         list.dataset.rendered=markup;
         list.innerHTML=markup;
@@ -16073,7 +16314,7 @@ todayTaskView=(()=>{
           const id=previous.dataset.todayTask,date=previous.dataset.taskDate;
           const row=findRow(section,id,date)||(type==='daily'?findRow(section,id,today):null);
           const selector='[data-task-action="'+focus.dataset.taskAction+'"]';
-          (row?.querySelector(selector)||row?.querySelector('.memo-check')||add).focus({preventScroll:true});
+          (row?.querySelector(selector)||row?.querySelector('.memo-check')||taskAddButton(section)).focus({preventScroll:true});
         }
       }
     }
@@ -16102,6 +16343,36 @@ todayTaskView=(()=>{
       :'無法儲存，請重試。';
     return saved;
   }
+  function toggleTask(section,item,button){
+    const {id,date,completedAt}=item,key=completionKey(item);
+    if(completedAt!==null){
+      if(save(section,'uncheck',{id,date}))releaseCompletion(key);
+      return;
+    }
+    if(!taskMotion.matches){save(section,'check',{id,date});return;}
+    const name=button.closest('[data-today-task]').querySelector('.today-task-name');
+    const color=getComputedStyle(name).color;
+    // Save immediately, keeping the checked row in place just long enough
+    // for the local feedback to finish before it joins the completed list.
+    completionHolds.set(key,null);
+    if(!save(section,'check',{id,date})){releaseCompletion(key);return;}
+    completionHolds.set(key,setTimeout(()=>{
+      releaseCompletion(key);
+      refresh();
+    },completionHold));
+    const row=findRow(section,id,date);
+    const tick=row?.querySelector('.memo-check > span'),label=row?.querySelector('.today-task-name');
+    tick?.animate([
+      {transform:'scale(.82)',easing:'cubic-bezier(.2,.8,.25,1)'},
+      {transform:'scale(1.38)',offset:.34,easing:'ease-out'},
+      {transform:'scale(1)',offset:.91},{transform:'scale(1)'}
+    ],{duration:completionAnimation});
+    if(label){
+      const doneColor=getComputedStyle(label).color;
+      label.animate([{color,opacity:1},{color:doneColor,opacity:.76,offset:.70},{color:doneColor,opacity:1}],
+        {duration:completionAnimation,easing:'ease-in-out'});
+    }
+  }
   root.addEventListener('submit',event=>{
     event.preventDefault();
     const form=event.target,section=form.closest('[data-today-task-type]');
@@ -16111,26 +16382,39 @@ todayTaskView=(()=>{
       if(!draft.imeEnter)commitQuickAdd(draft,true);
       return;
     }
-    const input=form.querySelector('input'),text=input.value.trim();
+    const input=form.querySelector('textarea'),text=input.value.trim();
     if(!text){section.querySelector('.today-task-status').textContent='請輸入項目名稱。';input.focus();return;}
     const id=section.dataset.editTask||undefined,date=section.dataset.editDate;
     if(id&&save(section,'edit',{id,text,date})){
       edit(section);
       const row=id&&(findRow(section,id,date)||findRow(section,id,localDateKey()));
-      (row?.querySelector('.memo-item-text')||add).focus({preventScroll:true});
+      (row?.querySelector('.memo-item-text')||taskAddButton(section)).focus({preventScroll:true});
     }
+  });
+  // Some touch keyboards send the newline edit without a keydown.
+  root.addEventListener('beforeinput',event=>{
+    if(!event.target.matches('.today-task-form textarea')||
+      !['insertLineBreak','insertParagraph'].includes(event.inputType))return;
+    const draft=quickAdds.get(event.target.closest('[data-today-task-type]'));
+    if(event.isComposing||draft?.composing||draft?.imeEnter)return;
+    event.preventDefault();
+    event.target.form.requestSubmit();
   });
   root.addEventListener('keydown',event=>{
     const draft=quickAdds.get(event.target.closest('[data-today-task-type]'));
-    if(event.target===draft?.input){
-      const ime=draft.composing||event.isComposing||event.keyCode===229;
+    if(event.target.matches('.today-task-form textarea')){
+      const ime=draft?.composing||event.isComposing||event.keyCode===229;
       if(event.key==='Enter'){
-        if(ime||draft.imeEnter)suppressImeEnter(draft);
-        else{event.preventDefault();commitQuickAdd(draft,true);}
-      }else if(event.key==='Escape'&&!ime){
+        if(ime||draft?.imeEnter){
+          if(draft)suppressImeEnter(draft);
+        }else{
+          event.preventDefault();
+          event.target.form.requestSubmit();
+        }
+      }else if(event.key==='Escape'&&draft&&!ime){
         event.preventDefault();
         edit(draft.section);
-        add.focus({preventScroll:true});
+        taskAddButton(draft.section).focus({preventScroll:true});
       }
       return;
     }
@@ -16156,7 +16440,7 @@ todayTaskView=(()=>{
     if(action==='cancel'){
       const row=findRow(section,section.dataset.editTask,section.dataset.editDate);
       edit(section);
-      (row?.querySelector('.memo-item-text')||add).focus({preventScroll:true});
+      (row?.querySelector('.memo-item-text')||taskAddButton(section)).focus({preventScroll:true});
       return;
     }
     const {todayTask:id,taskDate:date}=button.closest('[data-today-task]').dataset;
@@ -16170,7 +16454,7 @@ todayTaskView=(()=>{
       }else edit(section,true,item);
       return;
     }
-    if(action==='toggle'){save(section,item.completedAt===null?'check':'uncheck',{id,date});return;}
+    if(action==='toggle'){toggleTask(section,item,button);return;}
     const type=section.dataset.todayTaskType,owner=ownerEpoch;
     showConfirm(type==='daily'?'刪除每日作業':'刪除待辦事項',
       '確定刪除「'+item.text+'」？'+(type==='daily'?'之後每天都會移除。':''),
@@ -16185,6 +16469,7 @@ todayTaskView=(()=>{
     root,refresh,activeTasks,
     reset(){
       ownerEpoch++;
+      for(const key of completionHolds.keys())releaseCompletion(key);
       select('daily');
       if(['刪除每日作業','刪除待辦事項'].includes($id('confirm-title').textContent))hideConfirm();
       sections.forEach(section=>edit(section));
@@ -16205,6 +16490,7 @@ todayTaskView.mount();
 globalSearch=(()=>{
   const dialog=$id('global-search-dialog'),input=$id('global-search-query');
   const list=$id('global-search-results'),status=$id('global-search-status'),trigger=$id('global-search-open');
+  const example=$id('global-search-example');
   const groups=[['lesson','課堂'],['knowledge','知識庫'],['paper','考古題']];
   let results=[],target=null,opener=null,savedScroll=0,selectedKey='',previousMarkup='';
   const normalized=value=>String(value??'').normalize('NFKC').toLocaleLowerCase('zh-Hant').replace(/\s+/g,' ').trim();
@@ -16235,6 +16521,7 @@ globalSearch=(()=>{
   function refresh(){
     if(!dialog.open)return;
     const query=normalized(input.value),tokens=query.split(' ').filter(Boolean);
+    example.hidden=Boolean(query);
     if(!tokens.length){
       status.textContent='';list.replaceChildren();results=[];previousMarkup='';
       return;
@@ -16296,7 +16583,7 @@ globalSearch=(()=>{
   }
   function reset(){
     close(false);
-    input.value='';savedScroll=0;target=null;selectedKey='';results=[];previousMarkup='';
+    input.value='';example.hidden=false;savedScroll=0;target=null;selectedKey='';results=[];previousMarkup='';
     status.textContent='';list.replaceChildren();
     $id('global-search-day-return').hidden=true;
     $id('global-search-study-return')?.remove();
@@ -16384,12 +16671,55 @@ function updateStudyReviewDay(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateStudyReviewDay();});
 window.addEventListener('pageshow',updateStudyReviewDay);
 
-// 等 DOM 確實就緒才執行
-if(document.readyState==='loading'){
-  document.addEventListener('DOMContentLoaded',init);
-}else{
-  init();
+// Measure with the browser's own textarea wrapping, independently of the animated height.
+{
+  const selector='textarea[data-elastic-field]';
+  const measure=document.createElement('textarea');
+  measure.inert=true;
+  measure.setAttribute('aria-hidden','true');
+  measure.style.cssText='position:fixed;inset:0 auto auto -10000px;visibility:hidden;pointer-events:none;'+
+    'min-width:0;max-width:none;height:0;min-height:0;max-height:none;overflow:hidden;resize:none;transition:none;';
+  document.body.append(measure);
+  const metrics=['boxSizing','fontFamily','fontSize','fontWeight','fontStyle','fontStretch','fontVariant',
+    'lineHeight','letterSpacing','wordSpacing','padding','borderTopWidth','borderBottomWidth',
+    'borderLeftWidth','borderRightWidth','textIndent','textTransform','whiteSpace','overflowWrap','wordBreak','tabSize','direction'];
+  const widths=new WeakMap();
+  function size(field){
+    if(!field.offsetWidth)return;
+    const style=getComputedStyle(field);
+    for(const key of metrics)measure.style[key]=style[key];
+    measure.style.width=style.width;
+    measure.value=field.value||' ';
+    const single=parseFloat(style.lineHeight)+parseFloat(style.paddingTop)+parseFloat(style.paddingBottom);
+    const content=measure.scrollHeight;
+    field.toggleAttribute('data-multiline',content>single+1);
+    field.style.setProperty('--field-content-height',(content+parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth))+'px');
+  }
+  const resize=new ResizeObserver(entries=>{
+    for(const {target,contentRect} of entries){
+      if(!target.isConnected){resize.unobserve(target);continue;}
+      if(widths.get(target)===contentRect.width)continue;
+      widths.set(target,contentRect.width);
+      size(target);
+    }
+  });
+  document.querySelectorAll(selector).forEach(field=>resize.observe(field));
+  document.fonts?.ready.then(()=>document.querySelectorAll(selector).forEach(size));
+  document.addEventListener('focusin',event=>{
+    if(!event.target.matches(selector))return;
+    resize.observe(event.target);
+    size(event.target);
+  });
+  document.addEventListener('input',event=>{
+    if(event.target.matches(selector))size(event.target);
+  });
+  document.addEventListener('reset',event=>{
+    requestAnimationFrame(()=>event.target.querySelectorAll(selector).forEach(size));
+  });
 }
+
+// 本機介面所需的 DOM 已解析，直接初始化，避免等待 Firebase 模組。
+init();
 </script>
 </body>
 </html>

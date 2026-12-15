@@ -586,3 +586,9 @@
 - **按鈕、課堂列、卡片、選項與彈窗手感**：統一「新增」「儲存」「下一題」「交卷」及共用 `.btn`／`.act-btn`／`.popup-close`／`.cal-nav button` 按壓微縮下沉與輕柔回彈（排除分段膠囊子按鈕本身）；`.wide-course-row`、`#panel-r .day-card.day-lesson`、`.course-card`、`.todo-card`、`.memo-card`、`.past-question-link` 與 `.past-answer-choices label` 加入清楚按壓回饋且維持題幹與選項位置穩定。補齊深色模式題號表已答格邊框與「▲ 已標記」對比。`#confirm-backdrop`、`.modal`、`dialog[data-app-dialog]`（`@starting-style` + `allow-discrete` 進退場）、手機 `#paper-exam-map-dialog` 與 `#panel-r.mob-active[data-mobile-day=detail]` 採短促位移與淡入淡出。尊重 `prefers-reduced-motion: reduce`，停用彈性與滑動同時完整保留選取狀態。
 - **本機靜態與邏輯檢查**：`compile_applet`、`lint_applet`、Inline `<script>` `vm.Script` 語法檢查、`<style>` 大括號平衡檢查、Node 彈簧收斂模擬及 `http://127.0.0.1:3000/` HTTP 200 檢查通過（未改動 Firestore 規則或 Firebase 連線設定）。
 - **待驗證（本環境無瀏覽器／實機工具）**：Chrome／Safari 模擬尺寸（`393px`、`820px`、`1440px`）深淺色實測主導覽、月／週切換、今日清單、考古題分頁、選答與交卷彈窗、手機垂直捲動、連續切換無殘影、窄版對齊，以及 iPhone／iPad Safari 與主畫面版實機效果皆待由預覽網址實際操作驗證；改動留於 AI Studio 預覽，未推送或合併至正式站。
+
+## Google AI Studio 測試基準
+
+- 已從正式 repo 的 `2345427` 同步頁面、開場腳本與 service worker 到測試 repo。測試頁沿用選用的 `firebase-config.js`，以免連到正式 Firebase。
+- 已檢查頁面內嵌 JavaScript 語法。手機、iPad、桌面及 PWA 實機驗收待確認。
+- 後續可用 Google AI Studio 試做「今日」頁的視覺層級，再將選定的樣式局部移植。
